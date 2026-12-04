@@ -233,6 +233,22 @@
     bell.classList.toggle('hidden', !S.me);
     prof.classList.toggle('hidden', !S.me);
     bell.setAttribute('aria-label', t('notifications'));
+    let bar = $('#demoBar');
+    const demo = Boolean(S.me && String(S.me.email || '').endsWith('@demo.invalid'));
+    if (demo && !bar) {
+      bar = document.createElement('div'); bar.id = 'demoBar'; bar.className = 'demo-bar';
+      $('.topbar').after(bar);
+      bar.addEventListener('click', async (e) => {
+        if (!e.target.closest('[data-signup]')) return;
+        await api('POST', '/api/auth/logout').catch(() => {});
+        S.me = null; renderChrome(); location.hash = '#/'; render();
+        setTimeout(() => $('#auth')?.scrollIntoView({ behavior: 'smooth' }), 400);
+      });
+    }
+    if (bar) {
+      bar.classList.toggle('hidden', !demo);
+      bar.innerHTML = `<div class="wrap"><span>${t('demo_banner')}</span><button class="btn sm" data-signup>${t('demo_signup')}</button></div>`;
+    }
     if (S.me) {
       prof.innerHTML = `<span class="avatar sm" style="--c:${esc(S.me.color)}" title="${esc(S.me.name)}">${initials(S.me.name)}</span>`;
       const b = $('#badge');
@@ -320,6 +336,10 @@
             <a class="btn magnet" href="#auth" data-scroll>${t('start')}</a>
             <a class="btn ghost" href="#auth" data-scroll data-mode="login">${t('have_account')}</a>
           </div>
+          <div class="demo-cta rise d4">
+            <button class="btn gold" type="button" id="demoBtn">${star()}${t('try_demo')}</button>
+            <span class="faint small">${t('demo_hint')}</span>
+          </div>
         </div>
         <hr class="rule">
       </section>
@@ -380,13 +400,21 @@
         render();
       } catch (err) { fail(err); } finally { btn.disabled = false; }
     });
+    $('#demoBtn').addEventListener('click', async (e) => {
+      const btn = e.currentTarget; btn.disabled = true;
+      try {
+        const { groupId } = await api('POST', '/api/demo', { lang: S.lang });
+        await refreshMe();
+        location.hash = `#/g/${groupId}`;
+      } catch (err) { fail(err); btn.disabled = false; }
+    });
     if (notice) setTimeout(() => $('#auth').scrollIntoView({ behavior: 'smooth' }), 300);
   }
 
   // ---------- мои группы ----------
   async function viewDashboard() {
     const groups = await api('GET', '/api/groups');
-    const tone = ['forest', 'wine', 'ink'];
+    const tone = ['ink'];
     const ny = new Date(new Date().getFullYear() + (new Date().getMonth() === 0 && new Date().getDate() < 2 ? 0 : 1), 0, 1).getTime();
     app.innerHTML = `
       <section class="slide forest ny rise">
@@ -514,10 +542,10 @@
         <div style="padding-top:24px">
           <div class="flex"><span class="eyebrow">${t('group')}</span>${statusPill(g)}${g.isOrganizer ? `<span class="pill">${t('you_organizer')}</span>` : ''}</div>
           <h1 class="display mt-s" style="font-size:clamp(44px,8vw,96px)">${esc(g.name)}</h1>
-          <div class="flex mt muted small" style="gap:22px">
-            <span>${money(g.budget, g.currency)}</span>
-            <span>${t('draw')}: ${fmtDate(g.draw_at, true)}</span>
-            <span>${t('exchange')}: ${fmtDate(g.exchange_at, true)}</span>
+          <div class="gmeta mt">
+            <span><b>${money(g.budget, g.currency)}</b></span>
+            <span><em>${t('draw')}</em> ${fmtDate(g.draw_at, true)}</span>
+            <span><em>${t('exchange')}</em> ${fmtDate(g.exchange_at, true)}</span>
           </div>
         </div>
       </section>
@@ -568,7 +596,7 @@
 
         <div class="stack">
           ${drawn ? `
-            <div class="slide wine rise d1">
+            <div class="slide ink rise d1">
               
               <div class="slide-head"><h3>${t('progress')}</h3></div>
               <div class="progress">
@@ -585,7 +613,7 @@
               <div class="eyebrow">${t('until_exchange')}</div>
               <div class="bignum mt-s">${until(g.exchange_at)}</div>
             </div>` : `
-            <div class="slide wine rise d1">
+            <div class="slide ink rise d1">
               
               <div class="slide-head"><h3>${t('draw')}</h3></div>
               <div class="eyebrow">${t('auto_draw_in')}</div>
@@ -685,7 +713,7 @@
             <button class="btn" type="submit">+ ${t('add')}</button>
           </form>
         </div>
-        <div class="slide wine rise d1">
+        <div class="slide ink rise d1">
           
           <div class="slide-head"><h3>${t('preferences')}</h3></div>
           <form id="prefForm">
@@ -794,7 +822,7 @@
           ${chat.html}
         </div>
       </div>
-      <div class="slide forest rise d2 mt" style="margin-top:20px">
+      <div class="slide ink rise d2 mt" style="margin-top:20px">
         
         <div class="between">
           <div><div class="eyebrow">${t('ideas_eyebrow')}</div><h3 class="mt-s">${t('ideas_title', { name: esc(r.name) })}</h3></div>
@@ -1017,7 +1045,7 @@
             </div>`;
           }).join('') : `<div class="slide ink"><h3>${t('pool_empty_t')}</h3><p class="muted">${t('pool_empty_d')}</p></div>`}
         </div>
-        <div class="slide wine">
+        <div class="slide ink">
           <h3>${t('pool_new')}</h3>
           <p class="muted small">${t('pool_d')}</p>
           <form id="poolForm" class="mt">
@@ -1101,7 +1129,7 @@
               ? (me.telegram.linked ? `<span class="pill ok">✓ ${t('tg_linked')}</span>` : `<button class="btn ghost" id="tgBtn">${t('tg_link')}</button>`)
               : `<p class="faint small">${t('tg_unavailable')}</p>`}
           </div>
-          <div class="slide wine rise d2">
+          <div class="slide ink rise d2">
             <div class="slide-head"><h3>${t('account')}</h3></div>
             <button class="btn ghost" id="logoutBtn">${t('logout')}</button>
             <details class="mt">
@@ -1149,7 +1177,7 @@
       e.target.classList.add('in');
       io.unobserve(e.target);
     }
-  }, { rootMargin: '0px 0px -6% 0px', threshold: 0.08 }) : null;
+  }, { rootMargin: '0px 0px 12% 0px', threshold: 0 }) : null;
 
   // слова заголовка поднимаются из-под «маски»
   function splitWords(el) {
@@ -1249,8 +1277,8 @@
         <path d="M50 6v88"/><path d="M6 50h88"/><path d="M19 19l62 62"/><path d="M81 19L19 81"/></g></svg>
       <div class="intro-word">${esc(t('brand'))}</div>`;
     document.body.appendChild(ov);
-    setTimeout(() => ov.classList.add('open'), 1500);
-    setTimeout(() => ov.remove(), 2700);
+    setTimeout(() => ov.classList.add('open'), 900);
+    setTimeout(() => ov.remove(), 2000);
   }
 
   if (fine && !reduced) {

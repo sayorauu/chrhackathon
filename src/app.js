@@ -7,6 +7,7 @@ const { tx } = require('./db');
 const { draw, DrawError } = require('./draw');
 const { giftIdeas } = require('./ideas');
 const { linkPreview } = require('./linkPreview');
+const { createDemo, cleanupDemos } = require('./demo');
 
 const DAY = 24 * 60 * 60 * 1000;
 const AVATARS = ['🎅', '🤶', '🦌', '⛄', '🎄', '🎁', '❄️', '🌟', '🍪', '🧦', '🔔', '🐧'];
@@ -129,6 +130,20 @@ function createApp(db, notifier, opts = {}) {
     db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(req.tokenHash);
     res.clearCookie('sid', { path: '/' });
     res.json({ ok: true });
+  });
+
+  // ---------- демо без регистрации ----------
+  const demoHits = new Map(); // ip -> [время запросов] — не больше 5 демо в минуту с одного адреса
+  app.post('/api/demo', (req, res) => {
+    const now = Date.now();
+    const hits = (demoHits.get(req.ip) || []).filter((t) => now - t < 60_000);
+    if (hits.length >= 5) throw new HttpError(429, 'TOO_MANY', 'Слишком много демо подряд, подождите минуту');
+    hits.push(now); demoHits.set(req.ip, hits);
+    if (demoHits.size > 5000) demoHits.clear();
+    const lang = ['ru', 'kk', 'en'].includes(req.body?.lang) ? req.body.lang : 'ru';
+    const { userId, groupId } = createDemo(db, { lang, runDraw, newInviteCode, notify });
+    startSession(res, userId);
+    res.status(201).json({ groupId });
   });
 
   // ---------- профиль ----------
@@ -731,6 +746,7 @@ function createApp(db, notifier, opts = {}) {
 
   // ---------- планировщик (автожеребьёвка и напоминания) ----------
   function tick(now = Date.now()) {
+    cleanupDemos(db, now);
     const due = db.prepare("SELECT * FROM groups WHERE status = 'open' AND draw_at <= ? AND draw_error IS NULL").all(now);
     for (const g of due) {
       try {
