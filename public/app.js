@@ -1,0 +1,1317 @@
+/* Тайный Санта — клиент (без сборки). */
+(() => {
+  'use strict';
+
+  // ---------- утилиты ----------
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const app = $('#app');
+
+  const S = {
+    me: null,
+    lang: localStorage.getItem('lang') || 'ru',
+    timers: [],
+  };
+  if (!['ru', 'kk', 'en'].includes(S.lang)) S.lang = 'ru';
+
+  const t = (key, vars = {}) => {
+    const d = window.I18N[S.lang] || window.I18N.ru;
+    let s = d[key] ?? window.I18N.ru[key] ?? key;
+    for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, v);
+    return s;
+  };
+  const locale = () => ({ ru: 'ru-RU', kk: 'kk-KZ', en: 'en-GB' }[S.lang]);
+  const fmtDate = (ms, withTime = false) => new Intl.DateTimeFormat(locale(), withTime
+    ? { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }
+    : { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(ms));
+  const fmtTime = (ms) => new Intl.DateTimeFormat(locale(), { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' }).format(new Date(ms));
+  const money = (n, cur) => `${new Intl.NumberFormat(locale()).format(n)} ${esc(cur)}`;
+  function until(ms) {
+    const diff = ms - Date.now();
+    if (diff <= 0) return t('now');
+    const d = Math.floor(diff / 864e5), h = Math.floor((diff % 864e5) / 36e5), m = Math.floor((diff % 36e5) / 6e4);
+    if (d > 0) return t('in_dh', { d, h });
+    if (h > 0) return t('in_hm', { h, m });
+    return t('in_m', { m: Math.max(1, m) });
+  }
+  const toLocalInput = (ms) => {
+    const d = new Date(ms - new Date(ms).getTimezoneOffset() * 6e4);
+    return d.toISOString().slice(0, 16);
+  };
+
+  // ---------- декор ----------
+  const STAR = '<svg viewBox="0 0 100 100" aria-hidden="true"><g stroke="currentColor" stroke-width="9" stroke-linecap="butt"><path d="M50 4v92M4 50h92M17.5 17.5l65 65M82.5 17.5l-65 65"/></g></svg>';
+  const star = (cls = '') => `<span class="star ${cls}">${STAR}</span>`;
+  function fillStars(root = document) { $$('[data-star]', root).forEach((el) => { el.innerHTML = STAR; el.removeAttribute('data-star'); }); }
+
+  function pineSVG(seed, cls) {
+    let x = seed;
+    const rnd = () => ((x = (x * 9301 + 49297) % 233280) / 233280);
+    let paths = '';
+    const branch = (sx, sy, ang, len, depth, w) => {
+      const ex = sx + Math.cos(ang) * len, ey = sy + Math.sin(ang) * len;
+      const cx = (sx + ex) / 2 + Math.cos(ang + 1.57) * len * 0.08, cy = (sy + ey) / 2 + Math.sin(ang + 1.57) * len * 0.08;
+      paths += `<path d="M${sx.toFixed(1)} ${sy.toFixed(1)}Q${cx.toFixed(1)} ${cy.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}" stroke="#2f2418" stroke-width="${w}" fill="none"/>`;
+      const steps = Math.floor(len / 6);
+      for (let i = 1; i < steps; i++) {
+        const k = i / steps;
+        const px = sx + (ex - sx) * k, py = sy + (ey - sy) * k;
+        const nl = 22 * (1 - k * 0.55) * (0.8 + rnd() * 0.4);
+        for (const side of [-1, 1]) {
+          const a = ang + side * (0.75 + rnd() * 0.25);
+          const g = 30 + Math.floor(rnd() * 30);
+          paths += `<path d="M${px.toFixed(1)} ${py.toFixed(1)}l${(Math.cos(a) * nl).toFixed(1)} ${(Math.sin(a) * nl).toFixed(1)}" stroke="rgb(${18 + g / 3},${g + 20},${g / 2 + 14})" stroke-width="1.6"/>`;
+        }
+      }
+      if (depth > 0) {
+        for (let i = 0; i < 3; i++) {
+          const k = 0.25 + rnd() * 0.55;
+          branch(sx + (ex - sx) * k, sy + (ey - sy) * k, ang + (rnd() > 0.5 ? 1 : -1) * (0.5 + rnd() * 0.5), len * (0.35 + rnd() * 0.2), depth - 1, w * 0.6);
+        }
+      }
+    };
+    branch(0, 40, 0.55, 520, 2, 5);
+    branch(0, 260, 0.2, 440, 2, 4);
+    let bulbs = '';
+    for (let i = 0; i < 14; i++) bulbs += `<circle cx="${(60 + rnd() * 420).toFixed(0)}" cy="${(60 + rnd() * 380).toFixed(0)}" r="2.4" fill="#ffd99a" opacity="${(0.5 + rnd() * 0.5).toFixed(2)}"/>`;
+    return `<svg class="pine ${cls}" viewBox="0 0 560 560" stroke-linecap="round">${paths}${bulbs}</svg>`;
+  }
+
+  function decorate() {
+    $('.bg').insertAdjacentHTML('beforeend', pineSVG(11, 'left') + pineSVG(57, 'right'));
+    const lights = $('.lights');
+    for (let i = 0; i < 9; i++) {
+      const el = document.createElement('i');
+      el.style.left = `${Math.random() * 100}%`;
+      el.style.top = `${Math.random() * 100}%`;
+      el.style.animationDelay = `${Math.random() * 4}s`;
+      el.style.transform = `scale(${0.6 + Math.random()})`;
+      lights.appendChild(el);
+    }
+    // снег
+    const c = $('#snow'), ctx = c.getContext('2d');
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let W, H, flakes;
+    const resize = () => {
+      W = c.width = innerWidth * devicePixelRatio; H = c.height = innerHeight * devicePixelRatio;
+      flakes = Array.from({ length: Math.min(70, Math.floor(innerWidth / 20)) }, () => ({
+        x: Math.random() * W, y: Math.random() * H, r: (0.6 + Math.random() * 1.8) * devicePixelRatio,
+        s: (0.25 + Math.random() * 0.6) * devicePixelRatio, d: Math.random() * 6.28, star: Math.random() < 0.06,
+      }));
+    };
+    resize(); addEventListener('resize', resize);
+    (function frame() {
+      ctx.clearRect(0, 0, W, H);
+      const mx = (S.mouse?.x ?? -999) * devicePixelRatio, my = (S.mouse?.y ?? -999) * devicePixelRatio;
+      for (const f of flakes) {
+        f.y += f.s; f.d += 0.01; f.x += Math.sin(f.d) * 0.35;
+        const dx = f.x - mx, dy = f.y - my, dist = Math.hypot(dx, dy), R = 140 * devicePixelRatio;
+        if (dist < R) { const k = (1 - dist / R) * 6; f.x += (dx / dist) * k; f.y += (dy / dist) * k * 0.6; }
+        if (f.y > H + 10) { f.y = -10; f.x = Math.random() * W; }
+        ctx.globalAlpha = 0.35;
+        ctx.strokeStyle = ctx.fillStyle = '#f3eadb';
+        if (f.star) {
+          const r = f.r * 2.6; ctx.lineWidth = f.r * 0.6; ctx.beginPath();
+          for (let k = 0; k < 4; k++) { const a = k * Math.PI / 4 + f.d * 0.2; ctx.moveTo(f.x - Math.cos(a) * r, f.y - Math.sin(a) * r); ctx.lineTo(f.x + Math.cos(a) * r, f.y + Math.sin(a) * r); }
+          ctx.stroke();
+        } else { ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.28); ctx.fill(); }
+      }
+      requestAnimationFrame(frame);
+    })();
+  }
+
+  const GARLAND = `<svg class="garland" viewBox="0 0 600 46" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 6 Q75 40 150 10 T300 10 T450 10 T600 6" stroke="rgba(243,234,219,.35)" stroke-width="1.2" fill="none"/>
+    ${[40, 95, 150, 205, 260, 315, 370, 425, 480, 535].map((x, i) => `<circle cx="${x}" cy="${[22, 30, 11, 22, 18, 22, 11, 22, 30, 15][i]}" r="3.2" fill="${i % 3 ? '#ffd99a' : '#e3c48e'}" opacity=".9"><animate attributeName="opacity" values=".35;1;.35" dur="${2 + (i % 4) * 0.6}s" repeatCount="indefinite"/></circle>`).join('')}
+  </svg>`;
+  const bauble = (right, len, color = '#e3c48e', delay = 0) => `<svg class="bauble" style="right:${right}px;animation-delay:${delay}s" viewBox="0 0 40 ${len + 40}" width="34" aria-hidden="true">
+      <line x1="20" y1="0" x2="20" y2="${len}" stroke="rgba(243,234,219,.5)" stroke-width="1"/>
+      <rect x="15" y="${len - 2}" width="10" height="7" rx="1.5" fill="#b8925a"/>
+      <circle cx="20" cy="${len + 19}" r="15" fill="${color}"/>
+      <circle cx="14" cy="${len + 13}" r="4.5" fill="#fff" opacity=".45"/>
+    </svg>`;
+
+  // ёлка — линейный рисунок из ярусов
+  function treeSVG(cls = '') {
+    const outline = 'M100 26 L126 70 L112 70 L142 112 L124 112 L160 158 L138 158 L178 206 L22 206 L62 158 L40 158 L76 112 L58 112 L88 70 L74 70 Z';
+    const balls = [[92, 62, '#e3c48e'], [116, 96, '#f3eadb'], [84, 104, '#8e2a33'], [126, 140, '#e3c48e'], [70, 146, '#f3eadb'], [104, 150, '#8e2a33'], [148, 190, '#f3eadb'], [52, 192, '#e3c48e'], [100, 186, '#e3c48e']];
+    return `<svg class="tree ${cls}" viewBox="0 0 200 240" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round">
+      <path d="${outline}"/>
+      <path d="M92 206h16v18H92z"/>
+      <path d="M80 78 Q100 90 120 76 M66 122 Q100 138 134 118 M50 168 Q100 186 150 164" stroke="#e3c48e" stroke-width="1" stroke-dasharray="1.5 5" opacity=".8"/>
+      <path d="M100 6 l3.5 8.5 9 .8-6.9 5.9 2.1 8.8-7.7-4.7-7.7 4.7 2.1-8.8-6.9-5.9 9-.8z" fill="#e3c48e" stroke="none"/>
+      ${balls.map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="4.2" fill="${c}" stroke="none"/>`).join('')}
+    </svg>`;
+  }
+
+  // салют из звёздочек
+  function confetti(x = innerWidth / 2, y = innerHeight / 2.4, n = 90) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const c = document.createElement('canvas');
+    c.className = 'confetti';
+    c.width = innerWidth * devicePixelRatio; c.height = innerHeight * devicePixelRatio;
+    document.body.appendChild(c);
+    const ctx = c.getContext('2d'); ctx.scale(devicePixelRatio, devicePixelRatio);
+    const cols = ['#f3eadb', '#e3c48e', '#c9a46a', '#ffd99a', '#9fcf9a', '#e08a7a'];
+    const ps = Array.from({ length: n }, () => {
+      const a = Math.random() * Math.PI * 2, v = 4 + Math.random() * 9;
+      return { x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 4, r: 3 + Math.random() * 6, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.3, c: cols[Math.floor(Math.random() * cols.length)], star: Math.random() < 0.55, life: 1 };
+    });
+    let frame = 0;
+    (function tick() {
+      ctx.clearRect(0, 0, innerWidth, innerHeight);
+      for (const p of ps) {
+        p.vy += 0.22; p.vx *= 0.985; p.x += p.vx; p.y += p.vy; p.rot += p.vr; p.life -= 0.009;
+        ctx.save(); ctx.globalAlpha = Math.max(0, p.life); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+        ctx.strokeStyle = ctx.fillStyle = p.c;
+        if (p.star) { ctx.lineWidth = p.r / 3.2; ctx.beginPath(); for (let k = 0; k < 4; k++) { const a = k * Math.PI / 4; ctx.moveTo(-Math.cos(a) * p.r, -Math.sin(a) * p.r); ctx.lineTo(Math.cos(a) * p.r, Math.sin(a) * p.r); } ctx.stroke(); }
+        else { ctx.beginPath(); ctx.arc(0, 0, p.r / 2.4, 0, 6.28); ctx.fill(); }
+        ctx.restore();
+      }
+      if (++frame < 170) requestAnimationFrame(tick); else c.remove();
+    })();
+  }
+  const burstAt = (el) => { const r = el.getBoundingClientRect(); confetti(r.left + r.width / 2, r.top + r.height / 2, 60); };
+
+  // сжатие фото перед отправкой
+  function shrinkImage(file, max = 900) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        const k = Math.min(1, max / Math.max(img.width, img.height));
+        const cv = document.createElement('canvas');
+        cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+        URL.revokeObjectURL(img.src);
+        let q = 0.82, out = cv.toDataURL('image/jpeg', q);
+        while (out.length > 520_000 && q > 0.4) { q -= 0.1; out = cv.toDataURL('image/jpeg', q); }
+        resolve(out);
+      };
+      img.onerror = () => reject(new Error(t('photo_bad')));
+      img.src = URL.createObjectURL(file);
+    });
+  }
+
+  const initials = (name) => esc(String(name || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase());
+  const ava = (u, size = '') => `<span class="avatar ${size}" style="--c:${esc(u.color)}">${initials(u.name)}</span>`;
+
+  // ---------- API ----------
+  async function api(method, path, body) {
+    const r = await fetch(path, {
+      method, credentials: 'same-origin',
+      headers: body ? { 'content-type': 'application/json' } : {},
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const text = await r.text();
+    const data = text ? JSON.parse(text) : null;
+    if (!r.ok) {
+      const e = new Error(data?.error?.message || t('err_generic'));
+      e.code = data?.error?.code; e.status = r.status;
+      throw e;
+    }
+    return data;
+  }
+  function toast(msg, err = false) {
+    $$('.toast').forEach((x) => x.remove());
+    const el = document.createElement('div');
+    el.className = 'toast' + (err ? ' err' : '');
+    el.textContent = msg;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 3600);
+  }
+  const fail = (e) => toast(e.message || t('err_generic'), true);
+  const formData = (form) => Object.fromEntries(new FormData(form).entries());
+
+  // ---------- шапка ----------
+  function renderChrome() {
+    document.documentElement.lang = S.lang;
+    document.title = t('brand');
+    $$('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+    $('#lang').innerHTML = ['kk', 'ru', 'en'].map((l) => `<button class="${l === S.lang ? 'on' : ''}" data-l="${l}">${l.toUpperCase()}</button>`).join('');
+    const bell = $('#bell'), prof = $('#profileLink');
+    bell.classList.toggle('hidden', !S.me);
+    prof.classList.toggle('hidden', !S.me);
+    bell.setAttribute('aria-label', t('notifications'));
+    if (S.me) {
+      prof.innerHTML = `<span class="avatar sm" style="--c:${esc(S.me.color)}" title="${esc(S.me.name)}">${initials(S.me.name)}</span>`;
+      const b = $('#badge');
+      b.textContent = S.me.unread; b.classList.toggle('hidden', !S.me.unread);
+      if (typeof ringBell === 'function') setTimeout(ringBell);
+    }
+  }
+  $('#lang').addEventListener('click', async (e) => {
+    const l = e.target.dataset.l; if (!l) return;
+    S.lang = l; localStorage.setItem('lang', l);
+    if (S.me) api('PATCH', '/api/me', { lang: l }).catch(() => {});
+    renderChrome(); render();
+  });
+
+  async function refreshMe() {
+    try { S.me = await api('GET', '/api/me'); } catch { S.me = null; }
+    if (S.me && !localStorage.getItem('lang')) S.lang = S.me.lang;
+    renderChrome();
+  }
+
+  // уведомления
+  $('#bell').addEventListener('click', async (e) => {
+    e.stopPropagation();
+    const d = $('#drawer');
+    if (!d.classList.contains('hidden')) { d.classList.add('hidden'); return; }
+    const list = await api('GET', '/api/notifications').catch(() => []);
+    d.innerHTML = list.length
+      ? list.map((n) => `<div class="note ${n.read ? '' : 'unread'}" data-g="${n.groupId || ''}">${esc(n.text)}<time>${fmtTime(n.at)}</time></div>`).join('')
+      : `<div class="note faint">${t('no_notifications')}</div>`;
+    d.classList.remove('hidden');
+    await api('POST', '/api/notifications/read').catch(() => {});
+    if (S.me) { S.me.unread = 0; renderChrome(); }
+  });
+  $('#drawer').addEventListener('click', (e) => {
+    const n = e.target.closest('.note'); if (!n) return;
+    $('#drawer').classList.add('hidden');
+    if (n.dataset.g) location.hash = `#/g/${n.dataset.g}`;
+  });
+  document.addEventListener('click', (e) => { if (!e.target.closest('#drawer')) $('#drawer').classList.add('hidden'); });
+  setInterval(async () => {
+    if (!S.me || document.hidden) return;
+    try { const me = await api('GET', '/api/me'); if (me.unread !== S.me.unread) { S.me = me; renderChrome(); } } catch {}
+  }, 15000);
+
+  // ---------- роутер ----------
+  function clearTimers() { S.timers.forEach(clearInterval); S.timers = []; }
+  async function render() {
+    clearTimers();
+    window.scrollTo({ top: 0 });
+    const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
+    const [r, a, b] = parts;
+    try {
+      if (r === 'join' && a) {
+        if (!S.me) { sessionStorage.setItem('pendingInvite', a); return viewLanding(t('login_to_join')); }
+        return await viewJoin(a);
+      }
+      if (!S.me) return viewLanding();
+      const pending = sessionStorage.getItem('pendingInvite');
+      if (pending) { sessionStorage.removeItem('pendingInvite'); location.hash = `#/join/${pending}`; return; }
+      if (r === 'new') return viewCreate();
+      if (r === 'g' && a) return await viewGroup(Number(a), b || 'overview');
+      if (r === 'profile') return viewProfile();
+      return await viewDashboard();
+    } catch (e) {
+      if (e.status === 401) { S.me = null; renderChrome(); return viewLanding(); }
+      app.innerHTML = `<div class="slide ink center rise"><h2 class="section">${t('oops')}</h2><p class="muted">${esc(e.message)}</p><a class="btn ghost mt" href="#/">${t('to_home')}</a></div>`;
+    }
+  }
+  addEventListener('hashchange', render);
+
+  // ---------- лендинг + вход ----------
+  function viewLanding(notice) {
+    app.innerHTML = `
+      <section class="hero">
+        <hr class="rule rise">
+        <div class="hero-inner parallax">
+          <div class="label rise d1 serif-i">${t('hero_label')}</div>
+          <div class="hero-title rise d2">
+            ${star('l')}
+            <h1 class="display hero-display">${t('hero_t1')}<br>${t('hero_t2')}</h1>
+            ${star('r')}
+          </div>
+          <p class="lead rise d3">${t('hero_lead')}</p>
+          <div class="cta rise d4">
+            <a class="btn magnet" href="#auth" data-scroll>${t('start')}</a>
+            <a class="btn ghost" href="#auth" data-scroll data-mode="login">${t('have_account')}</a>
+          </div>
+        </div>
+        <hr class="rule">
+      </section>
+
+      <section class="howto">
+        <h2 class="section">${t('how_title')}</h2>
+        <ol>
+          ${['s1', 's2', 's3', 's4'].map((k, i) => `
+            <li class="rise d${i + 1}"><span class="n">${i + 1}</span><div><h3>${t(k + '_t')}</h3><p class="muted">${t(k + '_d')}</p></div></li>`).join('')}
+        </ol>
+      </section>
+
+      <section id="auth" class="auth-grid" style="margin-top:60px">
+        <div class="auth-art rise">
+          ${treeSVG('auth-tree')}
+        </div>
+        <div class="slide wine auth">
+          
+          <div class="frame" style="margin-top:18px">
+            <div class="eyebrow center">${t('welcome')}</div>
+            <h2 class="section center mt-s mb" id="authTitle">${t('register')}</h2>
+            ${notice ? `<div class="alert info mb">${esc(notice)}</div>` : ''}
+            <div class="switch"><button data-m="register" class="on">${t('register')}</button><button data-m="login">${t('login')}</button></div>
+            <form id="authForm" autocomplete="on">
+              <label class="field" data-reg><span>${t('name')}</span><input class="input" name="name" maxlength="50" autocomplete="nickname" placeholder="${t('name_ph')}"></label>
+              <label class="field"><span>${t('email')}</span><input class="input" name="email" type="email" required autocomplete="email" placeholder="you@mail.kz"></label>
+              <label class="field"><span>${t('password')}</span><input class="input" name="password" type="password" required minlength="6" autocomplete="new-password" placeholder="${t('password_ph')}"></label>
+              <button class="btn block mt" type="submit" id="authBtn">${t('create_account')}</button>
+              <p class="faint small center mt-s" data-reg>${t('privacy_note')}</p>
+            </form>
+          </div>
+        </div>
+      </section>`;
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) splitChars($('.hero-display'));
+    let mode = 'register';
+    const setMode = (m) => {
+      mode = m;
+      $$('.switch button').forEach((b) => b.classList.toggle('on', b.dataset.m === m));
+      $$('[data-reg]').forEach((el) => el.classList.toggle('hidden', m !== 'register'));
+      $('#authTitle').textContent = t(m);
+      $('#authBtn').textContent = m === 'register' ? t('create_account') : t('login');
+      $('[name=password]').autocomplete = m === 'register' ? 'new-password' : 'current-password';
+    };
+    $('.switch').addEventListener('click', (e) => e.target.dataset.m && setMode(e.target.dataset.m));
+    $$('[data-scroll]').forEach((a) => a.addEventListener('click', (e) => {
+      e.preventDefault(); if (a.dataset.mode) setMode(a.dataset.mode);
+      $('#auth').scrollIntoView({ behavior: 'smooth' });
+    }));
+    $('#authForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = formData(e.target);
+      const btn = $('#authBtn'); btn.disabled = true;
+      try {
+        if (mode === 'register') await api('POST', '/api/auth/register', { ...f, lang: S.lang });
+        else await api('POST', '/api/auth/login', f);
+        await refreshMe();
+        if (!location.hash.startsWith('#/join')) location.hash = '#/';
+        render();
+      } catch (err) { fail(err); } finally { btn.disabled = false; }
+    });
+    if (notice) setTimeout(() => $('#auth').scrollIntoView({ behavior: 'smooth' }), 300);
+  }
+
+  // ---------- мои группы ----------
+  async function viewDashboard() {
+    const groups = await api('GET', '/api/groups');
+    const tone = ['forest', 'wine', 'ink'];
+    const ny = new Date(new Date().getFullYear() + (new Date().getMonth() === 0 && new Date().getDate() < 2 ? 0 : 1), 0, 1).getTime();
+    app.innerHTML = `
+      <section class="slide forest ny rise">
+        
+        <div class="ny-text">
+          <div class="eyebrow">${t('hello', { name: esc(S.me.name) })}</div>
+          <h2 class="section mt-s">${t('ny_until')}</h2>
+          <div class="clock" id="nyClock"></div>
+        </div>
+        ${treeSVG('ny-tree')}
+      </section>
+      <div class="between rise mt" style="margin-top:44px">
+        <div><div class="eyebrow">${t('groups_eyebrow')}</div><h2 class="section mt-s">${t('my_groups')}</h2></div>
+        <form class="flex" id="codeForm"><input class="input" name="code" placeholder="${t('invite_code_ph')}" style="width:190px;text-transform:uppercase" maxlength="12"><button class="btn ghost sm" type="submit">${t('join')}</button></form>
+      </div>
+      <div class="grid cards mt">
+        ${groups.map((g, i) => `
+          <a class="slide ${tone[i % 3]} gcard rise d${(i % 4) + 1}" href="#/g/${g.id}">
+            
+            <div>${statusPill(g)}</div>
+            <h3>${esc(g.name)}</h3>
+            <div class="meta"><span>${money(g.budget, g.currency)}</span><span>${t('members')}: ${g.memberCount}</span></div>
+            <div class="slide-foot"><span>${g.status === 'open' ? t('draw') + ' ' + fmtDate(g.draw_at, true) : t('exchange') + ' ' + fmtDate(g.exchange_at)}</span><span class="line"></span>${g.isOrganizer ? `<span>${t('organizer')}</span>` : ''}</div>
+          </a>`).join('')}
+        <a class="slide gcard add rise" href="#/new"><div>${star()}<h3>${t('create_group')}</h3><p class="muted small">${t('create_group_d')}</p></div></a>
+      </div>`;
+    const tickNY = () => {
+      const el = $('#nyClock'); if (!el) return;
+      const d = Math.max(0, ny - Date.now());
+      const parts = [[Math.floor(d / 864e5), t('u_days')], [Math.floor(d / 36e5) % 24, t('u_hours')], [Math.floor(d / 6e4) % 60, t('u_min')], [Math.floor(d / 1e3) % 60, t('u_sec')]];
+      if (!el.children.length) el.innerHTML = parts.map(([, l]) => `<div><b></b><span>${l}</span></div>`).join('<i>✱</i>');
+      $$('b', el).forEach((b, k) => {
+        const v = String(parts[k][0]).padStart(2, '0');
+        if (b.textContent !== v) { b.textContent = v; b.classList.remove('tick'); void b.offsetWidth; b.classList.add('tick'); }
+      });
+    };
+    tickNY(); S.timers.push(setInterval(tickNY, 1000));
+    $('#codeForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const code = formData(e.target).code.trim().toUpperCase();
+      if (code) location.hash = `#/join/${code}`;
+    });
+  }
+  const statusPill = (g) => g.status === 'open'
+    ? `<span class="pill">${t('status_open')}</span>`
+    : Date.now() >= g.exchange_at ? `<span class="pill ok">${t('status_exchange')}</span>` : `<span class="pill gold">${t('status_drawn')}</span>`;
+
+  // ---------- создание группы ----------
+  function groupForm(g = {}) {
+    const now = new Date();
+    const drawDefault = g.draw_at || new Date(now.getFullYear(), now.getMonth(), now.getDate() + 3, 12, 0).getTime();
+    const exDefault = g.exchange_at || Math.max(new Date(now.getFullYear(), 11, 27, 18, 0).getTime(), drawDefault + 7 * 864e5);
+    return `
+      <label class="field"><span>${t('group_name')}</span><input class="input" name="name" required maxlength="80" value="${esc(g.name || '')}" placeholder="${t('group_name_ph')}"></label>
+      <div class="row3">
+        <label class="field"><span>${t('budget')}</span><input class="input" name="budget" type="number" min="1" step="1" required value="${esc(g.budget || 10000)}"></label>
+        <label class="field"><span>${t('currency')}</span><select class="input" name="currency">${['₸', '₽', '$', '€', 'сом'].map((c) => `<option ${c === (g.currency || '₸') ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
+      </div>
+      <div class="row">
+        <label class="field"><span>${t('draw_date')}</span><input class="input" name="draw_at" type="datetime-local" required value="${toLocalInput(drawDefault)}"></label>
+        <label class="field"><span>${t('exchange_date')}</span><input class="input" name="exchange_at" type="datetime-local" required value="${toLocalInput(exDefault)}"></label>
+      </div>
+      <p class="faint small">${t('auto_draw_note')}</p>`;
+  }
+  const readGroupForm = (form) => {
+    const f = formData(form);
+    return { name: f.name, budget: Number(f.budget), currency: f.currency, draw_at: new Date(f.draw_at).getTime(), exchange_at: new Date(f.exchange_at).getTime() };
+  };
+
+  function viewCreate() {
+    app.innerHTML = `
+      <div class="slide forest rise" style="max-width:720px;margin:0 auto">
+        
+        <div class="frame" style="margin-top:18px">
+          <div class="eyebrow">${t('new_group')}</div>
+          <h2 class="section mt-s mb">${t('create_group')}</h2>
+          <form id="gform">${groupForm()}<div class="flex mt"><button class="btn" type="submit">${t('create')}</button><a class="btn ghost" href="#/">${t('cancel')}</a></div></form>
+        </div>
+      </div>`;
+    $('#gform').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try { const { id } = await api('POST', '/api/groups', readGroupForm(e.target)); toast(t('group_created')); location.hash = `#/g/${id}`; } catch (err) { fail(err); }
+    });
+  }
+
+  // ---------- вступление ----------
+  async function viewJoin(code) {
+    const g = await api('GET', `/api/invite/${encodeURIComponent(code)}`);
+    if (g.isMember) { location.hash = `#/g/${g.id}`; return; }
+    app.innerHTML = `
+      <div class="slide wine center rise" style="max-width:640px;margin:0 auto">
+        
+        <div class="frame">
+          <div class="eyebrow">${t('invitation')}</div>
+          <div style="width:56px;height:56px;margin:22px auto 6px">${star()}</div>
+          <h2 class="section mt-s">${esc(g.name)}</h2>
+          <p class="muted">${t('invited_by', { name: esc(g.organizer) })}</p>
+          <dl class="kv" style="justify-content:center;margin:22px auto;width:max-content;text-align:left">
+            <dt>${t('budget')}</dt><dd>${money(g.budget, g.currency)}</dd>
+            <dt>${t('members')}</dt><dd>${g.memberCount}</dd>
+            <dt>${t('exchange')}</dt><dd>${fmtDate(g.exchange_at)}</dd>
+          </dl>
+          ${g.status === 'open' ? `<button class="btn" id="joinBtn">${t('join_group')}</button>` : `<div class="alert">${t('already_drawn_join')}</div>`}
+        </div>
+      </div>`;
+    $('#joinBtn')?.addEventListener('click', async () => {
+      try { const { id } = await api('POST', `/api/invite/${encodeURIComponent(code)}/join`); toast(t('joined')); location.hash = `#/g/${id}/wishlist`; } catch (err) { fail(err); }
+    });
+  }
+
+  // ---------- группа ----------
+  async function viewGroup(id, tab) {
+    const g = await api('GET', `/api/groups/${id}`);
+    const drawn = g.status === 'drawn';
+    const tabs = [['overview', t('tab_overview')], ['wishlist', t('tab_wishlist')]];
+    if (drawn) tabs.push(['recipient', t('tab_recipient')], ['santa', t('tab_santa')], ['reveal', t('tab_reveal')]);
+    tabs.push(['pool', t('tab_pool')]);
+    if (g.isOrganizer && !drawn) tabs.push(['settings', t('tab_settings')]);
+    if (!tabs.some(([k]) => k === tab)) tab = 'overview';
+    const needWish = !g.myWishlist.items.length;
+
+    app.innerHTML = `
+      <section class="slide forest rise">
+        ${bauble(40, 30)}${bauble(84, 58, '#f3eadb', 0.8)}
+        <div style="padding-top:24px">
+          <div class="flex"><span class="eyebrow">${t('group')}</span>${statusPill(g)}${g.isOrganizer ? `<span class="pill">${t('you_organizer')}</span>` : ''}</div>
+          <h1 class="display mt-s" style="font-size:clamp(44px,8vw,96px)">${esc(g.name)}</h1>
+          <div class="flex mt muted small" style="gap:22px">
+            <span>${money(g.budget, g.currency)}</span>
+            <span>${t('draw')}: ${fmtDate(g.draw_at, true)}</span>
+            <span>${t('exchange')}: ${fmtDate(g.exchange_at, true)}</span>
+          </div>
+        </div>
+      </section>
+      <nav class="tabs">${tabs.map(([k, label]) => `<button class="tab ${k === tab ? 'on' : ''}" data-tab="${k}">${label}${k === 'wishlist' && needWish ? '<span class="dot"></span>' : ''}</button>`).join('')}</nav>
+      <section id="tabBody"></section>`;
+    $('.tabs').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-tab]'); if (b) location.hash = `#/g/${id}/${b.dataset.tab}`;
+    });
+    const body = $('#tabBody');
+    const reload = () => render();
+    ({ overview: tabOverview, wishlist: tabWishlist, recipient: tabRecipient, santa: tabSanta, reveal: tabReveal, pool: tabPool, settings: tabSettings })[tab](g, body, reload);
+  }
+
+  function tabOverview(g, body, reload) {
+    const drawn = g.status === 'drawn';
+    const link = `${location.origin}/#/join/${g.inviteCode}`;
+    const name = (uid) => esc(g.members.find((m) => m.id === uid)?.name || '?');
+    const p = g.progress || { total: 0, bought: 0, received: 0 };
+    const pct = (n) => (p.total ? Math.round((n / p.total) * 100) : 0);
+
+    body.innerHTML = `
+      <div class="grid two">
+        <div class="stack">
+          <div class="slide ink rise">
+            <div class="slide-head"><h3>${t('members')} · ${g.members.length}</h3></div>
+            <div class="people">
+              ${g.members.map((m) => `
+                <div class="person">
+                  ${ava(m, 'sm')}
+                  <span class="name">${esc(m.name)}${m.id === S.me.id ? ` <span class="faint">(${t('you')})</span>` : ''}</span>
+                  ${m.isOrganizer ? `<span class="pill gold">${t('organizer')}</span>` : ''}
+                  ${m.hasWishlist ? `<span class="pill check" title="${t('has_wishlist')}">✓ ${t('wishlist_short')}</span>` : ''}
+                  ${g.isOrganizer && !drawn && !m.isOrganizer ? `<button class="btn ghost sm" data-kick="${m.id}" title="${t('remove')}">✕</button>` : ''}
+                </div>`).join('')}
+            </div>
+            ${!drawn ? `
+              <div class="mt">
+                <div class="eyebrow mb" style="margin-bottom:10px">${t('invite_friends')}</div>
+                <div class="invite"><code>${esc(g.inviteCode)}</code><button class="btn sm" id="copyLink">${t('copy_link')}</button></div>
+                <div class="flex mt-s">
+                  <button class="btn ghost sm" id="qrBtn">${t('qr_btn')}</button>
+                  ${navigator.share ? `<button class="btn ghost sm" id="shareLink">${t('share')}</button>` : ''}
+                  ${g.isOrganizer && g.members.some((m) => !m.hasWishlist && m.id !== S.me.id) ? `<button class="btn ghost sm" id="nudgeBtn">${t('nudge_btn')}</button>` : ''}
+                </div>
+              </div>` : ''}
+          </div>
+        </div>
+
+        <div class="stack">
+          ${drawn ? `
+            <div class="slide wine rise d1">
+              
+              <div class="slide-head"><h3>${t('progress')}</h3></div>
+              <div class="progress">
+                <div><div class="stat"><span>${t('bought')}</span><span><b data-count="${p.bought}">0</b> / ${p.total}</span></div><div class="bar"><i style="width:0" data-w="${pct(p.bought)}%"></i></div></div>
+                <div><div class="stat"><span>${t('received')}</span><span><b data-count="${p.received}">0</b> / ${p.total}</span></div><div class="bar"><i style="width:0" data-w="${pct(p.received)}%"></i></div></div>
+              </div>
+              <p class="faint small mt">${t('progress_note')}</p>
+              <div class="flex mt">
+                <a class="btn sm" href="#/g/${g.id}/recipient">${t('who_i_gift')}</a>
+                <a class="btn ghost sm" href="#/g/${g.id}/santa">${t('write_santa')}</a>
+              </div>
+            </div>
+            <div class="slide ink rise d2 center">
+              <div class="eyebrow">${t('until_exchange')}</div>
+              <div class="bignum mt-s">${until(g.exchange_at)}</div>
+            </div>` : `
+            <div class="slide wine rise d1">
+              
+              <div class="slide-head"><h3>${t('draw')}</h3></div>
+              <div class="eyebrow">${t('auto_draw_in')}</div>
+              <div class="bignum mt-s" style="font-size:46px">${until(g.draw_at)}</div>
+              <p class="muted small">${fmtDate(g.draw_at, true)}</p>
+              ${g.drawError ? `<div class="alert mt">${esc(g.drawError)}</div>` : ''}
+              ${g.isOrganizer ? `
+                 <button class="btn gold block mt magnet" id="drawBtn" ${g.members.length < 3 ? 'disabled' : ''}>${star()} ${t('draw_now')}</button>
+                ${g.members.length < 3 ? `<p class="faint small mt-s">${t('need_3')}</p>` : ''}` : `<p class="faint small mt">${t('wait_draw')}</p>`}
+            </div>
+            ${g.isOrganizer ? `
+              <div class="slide ink rise d2">
+                <div class="slide-head"><h3>${t('exclusions')}</h3></div>
+                <p class="muted small">${t('exclusions_d')}</p>
+                <div class="people mt-s">
+                  ${(g.exclusions || []).map((x) => `<div class="person"><span class="name">${name(x.a)} <span class="faint">✕</span> ${name(x.b)}</span><button class="btn ghost sm" data-unex="${x.id}">${t('remove')}</button></div>`).join('') || `<p class="faint small">${t('no_exclusions')}</p>`}
+                </div>
+                ${g.members.length >= 2 ? `
+                  <form id="exForm" class="row mt" style="align-items:end">
+                    <select class="input" name="a">${g.members.map((m) => `<option value="${m.id}">${esc(m.name)}</option>`).join('')}</select>
+                    <select class="input" name="b">${g.members.map((m, i) => `<option value="${m.id}" ${i === 1 ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select>
+                    <button class="btn ghost sm" type="submit" style="grid-column:1/-1">${t('add_exclusion')}</button>
+                  </form>` : ''}
+              </div>` : ''}
+            `}
+        </div>
+      </div>`;
+
+    $('#copyLink')?.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(link); toast(t('link_copied')); } catch { prompt(t('copy_link'), link); }
+    });
+    $('#qrBtn')?.addEventListener('click', () => {
+      if (typeof window.qrcode !== 'function') { toast(t('err_generic'), true); return; }
+      const qr = window.qrcode(0, 'M'); qr.addData(link); qr.make();
+      const ov = document.createElement('div');
+      ov.className = 'qr-ov';
+      ov.innerHTML = `<div class="qr-card"><div class="eyebrow">${esc(g.name)}</div><div class="qr-img">${qr.createSvgTag({ cellSize: 6, margin: 2, scalable: true })}</div>
+        <div class="invite-code">${esc(g.inviteCode)}</div><p class="small">${t('qr_hint')}</p><button class="btn ghost sm" type="button">${t('close')}</button></div>`;
+      document.body.appendChild(ov);
+      const close = () => { ov.classList.add('bye'); setTimeout(() => ov.remove(), 250); };
+      ov.addEventListener('click', (e) => { if (e.target === ov || e.target.closest('button')) close(); });
+    });
+    $('#shareLink')?.addEventListener('click', () => navigator.share({ title: g.name, text: t('share_text', { name: g.name }), url: link }).catch(() => {}));
+    $('#nudgeBtn')?.addEventListener('click', async (e) => {
+      try { const r = await api('POST', `/api/groups/${g.id}/nudge`); toast(t('nudge_sent', { n: r.sent })); e.target.disabled = true; } catch (err) { fail(err); }
+    });
+    $('#drawBtn')?.addEventListener('click', async (e) => {
+      if (!confirm(t('draw_confirm'))) return;
+      e.target.disabled = true;
+      try { await api('POST', `/api/groups/${g.id}/draw`); confetti(); toast(t('draw_done')); setTimeout(() => { location.hash = `#/g/${g.id}/recipient`; }, 700); } catch (err) { fail(err); reload(); }
+    });
+    $('#exForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try { await api('POST', `/api/groups/${g.id}/exclusions`, formData(e.target)); reload(); } catch (err) { fail(err); }
+    });
+    $$('[data-unex]').forEach((b) => b.addEventListener('click', async () => {
+      try { await api('DELETE', `/api/groups/${g.id}/exclusions/${b.dataset.unex}`); reload(); } catch (err) { fail(err); }
+    }));
+    $$('[data-kick]').forEach((b) => b.addEventListener('click', async () => {
+      if (!confirm(t('remove_confirm'))) return;
+      try { await api('DELETE', `/api/groups/${g.id}/members/${b.dataset.kick}`); reload(); } catch (err) { fail(err); }
+    }));
+  }
+
+  function wishlistView(w, own) {
+    return `
+      ${w.items.length ? w.items.map((it, i) => `
+        <div class="wish">
+          ${it.image ? `<img class="thumb" src="${esc(it.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'n',textContent:'${String(i + 1).padStart(2, '0')}'}))">` : `<span class="n">${String(i + 1).padStart(2, '0')}</span>`}
+          <div style="min-width:0">
+            <div class="t">${esc(it.title)}${it.price ? ` <span class="pill gold price">${esc(it.price)}</span>` : ''}${it.priority ? ` <span class="pill want">★ ${t('very_want')}</span>` : ''}</div>
+            ${it.comment ? `<div class="muted small">${esc(it.comment)}</div>` : ''}
+            ${it.url ? `<a class="small" href="${esc(it.url)}" target="_blank" rel="noopener noreferrer nofollow">${esc(new URL(it.url).hostname.replace(/^www\./, ''))} ↗</a>` : ''}
+          </div>
+          ${own ? `<div class="x flex" style="gap:6px;flex-wrap:nowrap"><button class="btn ghost sm star-btn ${it.priority ? 'on' : ''}" data-prio="${it.id}" data-v="${it.priority ? 0 : 1}" title="${t('very_want')}">${it.priority ? '★' : '☆'}</button><button class="btn ghost sm" data-del="${it.id}">✕</button></div>` : ''}
+        </div>`).join('') : `<p class="faint">${own ? t('wishlist_empty_own') : t('wishlist_empty')}</p>`}
+      ${!own && (w.dontWant || w.sizes) ? `
+        <dl class="kv mt">
+          ${w.dontWant ? `<dt>${t('dont_want')}</dt><dd>${esc(w.dontWant)}</dd>` : ''}
+          ${w.sizes ? `<dt>${t('sizes')}</dt><dd>${esc(w.sizes)}</dd>` : ''}
+        </dl>` : ''}`;
+  }
+
+  function tabWishlist(g, body, reload) {
+    const w = g.myWishlist;
+    body.innerHTML = `
+      <div class="grid two">
+        <div class="slide ink rise">
+          <div class="slide-head"><h3>${t('my_wishlist')}</h3><span class="faint small">${w.items.length}/30</span></div>
+          ${wishlistView(w, true)}
+          <form id="itemForm" class="mt">
+            <label class="field"><span>${t('wish_link')}</span><input class="input" name="url" type="url" maxlength="1000" placeholder="https://kaspi.kz/…"><small class="faint">${t('link_hint')}</small></label>
+            <div id="linkCard" class="linkcard hidden"></div>
+            <input type="hidden" name="image"><input type="hidden" name="price">
+            <label class="field"><span>${t('wish_title')}</span><input class="input" name="title" required maxlength="150" placeholder="${t('wish_title_ph')}"></label>
+            <label class="field"><span>${t('wish_comment')}</span><input class="input" name="comment" maxlength="500" placeholder="${t('wish_comment_ph')}"></label>
+            <button class="btn" type="submit">+ ${t('add')}</button>
+          </form>
+        </div>
+        <div class="slide wine rise d1">
+          
+          <div class="slide-head"><h3>${t('preferences')}</h3></div>
+          <form id="prefForm">
+            <label class="field"><span>${t('dont_want')}</span><textarea class="input" name="dontWant" maxlength="1000" placeholder="${t('dont_want_ph')}">${esc(w.dontWant)}</textarea></label>
+            <label class="field"><span>${t('sizes')}</span><input class="input" name="sizes" maxlength="300" value="${esc(w.sizes)}" placeholder="${t('sizes_ph')}"></label>
+            <button class="btn ghost" type="submit">${t('save')}</button>
+          </form>
+          <p class="faint small mt">${t('wishlist_note')}</p>
+        </div>
+      </div>`;
+    const form = $('#itemForm');
+    let lastUrl = '';
+    const fetchPreview = async () => {
+      const u = form.url.value.trim();
+      if (!/^https?:\/\//i.test(u) || u === lastUrl) return;
+      lastUrl = u;
+      const card = $('#linkCard');
+      card.classList.remove('hidden');
+      card.innerHTML = `<span class="star spin">${STAR}</span><span class="muted small">${t('link_loading')}</span>`;
+      try {
+        const p = await api('POST', '/api/link-preview', { url: u });
+        if (!p || (!p.title && !p.image)) { card.classList.add('hidden'); return; }
+        if (!form.title.value.trim() && p.title) form.title.value = p.title;
+        form.image.value = p.image || ''; form.price.value = p.price || '';
+        card.innerHTML = `${p.image ? `<img src="${esc(p.image)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : `<span class="star">${STAR}</span>`}
+          <div style="min-width:0"><div class="t">${esc(p.title || p.site)}</div><div class="faint small">${esc(p.site)}${p.price ? ' · ' + esc(p.price) : ''}</div></div>
+          <span class="pill ok">✓ ${t('link_found')}</span>`;
+      } catch { card.classList.add('hidden'); }
+    };
+    form.url.addEventListener('change', fetchPreview);
+    form.url.addEventListener('paste', () => setTimeout(fetchPreview, 30));
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try { await api('POST', `/api/groups/${g.id}/wishlist/items`, formData(e.target)); toast(t('added')); reload(); } catch (err) { fail(err); }
+    });
+    $('#prefForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try { await api('PUT', `/api/groups/${g.id}/wishlist`, formData(e.target)); toast(t('saved')); } catch (err) { fail(err); }
+    });
+    $$('[data-del]').forEach((b) => b.addEventListener('click', async () => {
+      try { await api('DELETE', `/api/groups/${g.id}/wishlist/items/${b.dataset.del}`); reload(); } catch (err) { fail(err); }
+    }));
+    $$('[data-prio]').forEach((b) => b.addEventListener('click', async () => {
+      try { await api('PATCH', `/api/groups/${g.id}/wishlist/items/${b.dataset.prio}`, { priority: b.dataset.v === '1' }); if (b.dataset.v === '1') burstAt(b); setTimeout(reload, 250); } catch (err) { fail(err); }
+    }));
+  }
+
+  function chatBox(g, role, emptyText) {
+    const html = `
+      <div class="chat">
+        <div class="msgs" id="msgs"><div class="empty">${emptyText}</div></div>
+        <div class="chips">${(role === 'recipient' ? ['q1', 'q2', 'q3', 'q4'] : ['r1', 'r2', 'r3', 'r4']).map((k) => `<button type="button" class="chip">${t(k)}</button>`).join('')}</div>
+        <form id="chatForm"><input class="input" name="body" maxlength="2000" autocomplete="off" placeholder="${t('message_ph')}" required><button class="btn send" type="submit" aria-label="Отправить"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button></form>
+      </div>`;
+    const mount = () => {
+      const box = $('#msgs');
+      let last = 0;
+      const add = (list) => {
+        if (!list.length) return;
+        if (!last) box.innerHTML = '';
+        const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
+        for (const m of list) {
+          last = Math.max(last, m.id);
+          box.insertAdjacentHTML('beforeend', `<div class="msg ${m.mine ? 'me' : 'them'}">${esc(m.body)}<time>${fmtTime(m.at)}</time></div>`);
+        }
+        if (atBottom || list.some((m) => m.mine)) box.scrollTop = box.scrollHeight;
+      };
+      const poll = async () => { try { add(await api('GET', `/api/groups/${g.id}/chat/${role}?after=${last}`)); } catch {} };
+      poll();
+      S.timers.push(setInterval(() => !document.hidden && poll(), 4000));
+      $$('.chip').forEach((c) => c.addEventListener('click', () => { const i = $('#chatForm').body; i.value = c.textContent; i.focus(); }));
+      $('#chatForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const input = e.target.body; const text = input.value.trim(); if (!text) return;
+        input.value = '';
+        try { await api('POST', `/api/groups/${g.id}/chat/${role}`, { body: text }); await poll(); } catch (err) { input.value = text; fail(err); }
+      });
+    };
+    return { html, mount };
+  }
+
+  function tabRecipient(g, body, reload) {
+    const r = g.recipient;
+    if (!r) { body.innerHTML = `<div class="slide ink">${t('no_recipient')}</div>`; return; }
+    const chat = chatBox(g, 'recipient', t('chat_empty_giver', { name: esc(r.name) }));
+    body.innerHTML = `
+      <div class="grid two">
+        <div class="tag rise">
+          <span class="tag-hole"></span>
+          <div>
+            <div class="eyebrow">${t('you_gift_to')}</div>
+            <div class="flex mt">
+              ${ava(r, 'lg')}
+              <h2 class="section">${esc(r.name)}</h2>
+            </div>
+            <div class="flex mt-s"><span class="pill gold">${money(g.budget, g.currency)}</span>${r.received ? `<span class="pill ok">✓ ${t('received')}</span>` : ''}</div>
+            <div class="mt">${wishlistView(r.wishlist, false)}</div>
+            <label class="flex mt" style="cursor:pointer">
+              <input type="checkbox" id="boughtBox" ${r.bought ? 'checked' : ''} style="width:20px;height:20px;accent-color:#c9a46a">
+              <span>${t('mark_bought')}</span>
+            </label>
+          </div>
+        </div>
+        <div class="slide ink rise d1">
+          <div class="slide-head"><h3>${t('chat_with', { name: esc(r.name) })}</h3><span class="pill">${t('you_anonymous')}</span></div>
+          ${chat.html}
+        </div>
+      </div>
+      <div class="slide forest rise d2 mt" style="margin-top:20px">
+        
+        <div class="between">
+          <div><div class="eyebrow">${t('ideas_eyebrow')}</div><h3 class="mt-s">${t('ideas_title', { name: esc(r.name) })}</h3></div>
+          <button class="btn gold magnet" id="ideasBtn">${t('ideas_btn')}</button>
+        </div>
+        <div id="ideas" class="ideas"></div>
+      </div>`;
+    chat.mount();
+    $('#ideasBtn').addEventListener('click', async (e) => {
+      const btn = e.currentTarget; btn.disabled = true;
+      const box = $('#ideas');
+      box.innerHTML = `<div class="flex muted mt"><span class="star spin">${STAR}</span>${t('ideas_loading')}</div>`;
+      try {
+        const res = await api('POST', `/api/groups/${g.id}/ideas`);
+        box.innerHTML = res.ideas.map((x, i) => `
+          <div class="idea rise d${(i % 4) + 1}">
+            <span class="num">${String(i + 1).padStart(2, '0')}</span>
+            <div><div class="t">${esc(x.title)}</div><div class="muted small">${esc(x.why)}</div></div>
+            ${x.fromWishlist ? `<span class="pill gold">${t('from_wishlist')}</span>` : ''}
+          </div>`).join('') + `<p class="faint small mt">${res.source === 'ai' ? t('ideas_ai') : t('ideas_builtin')}</p>`;
+        btn.textContent = '↻ ' + t('ideas_more');
+      } catch (err) { box.innerHTML = ''; fail(err); } finally { btn.disabled = false; }
+    });
+    showEnvelope(g, r);
+    $('#boughtBox').addEventListener('change', async (e) => {
+      try { await api('POST', `/api/groups/${g.id}/bought`, { value: e.target.checked }); toast(e.target.checked ? t('bought_ok') : t('saved')); if (e.target.checked) burstAt(e.target); } catch (err) { fail(err); }
+    });
+  }
+
+  function showEnvelope(g, r) {
+    const key = `env-${S.me.id}-${g.id}`;
+    try { if (localStorage.getItem(key)) return; } catch { return; }
+    const ov = document.createElement('div');
+    ov.className = 'envelope-ov';
+    ov.innerHTML = `
+      <div class="env-wrap">
+        <div class="env-head"><div class="eyebrow center">${esc(g.name)}</div>
+        <h2 class="section center mt-s">${t('env_title')}</h2></div>
+        <button class="envelope" aria-label="${t('env_tap')}">
+          <div class="env-card">
+            <div class="eyebrow">${t('you_gift_to')}</div>
+            ${ava(r, 'lg')}
+            <div class="env-name">${esc(r.name)}</div>
+            <div class="faint small">${money(g.budget, g.currency)}</div>
+          </div>
+          <div class="env-back"></div>
+          <div class="env-front"></div>
+          <div class="env-flap"></div>
+          <div class="env-seal">${STAR}</div>
+        </button>
+        <p class="center muted env-hint">${t('env_tap')}</p>
+        <div class="center"><button class="btn hidden" id="envOk">${t('env_ok')}</button></div>
+      </div>`;
+    document.body.appendChild(ov);
+    const env = $('.envelope', ov);
+    env.addEventListener('click', () => {
+      if (env.classList.contains('open')) return;
+      env.classList.add('open');
+      $('.env-wrap', ov).classList.add('opened');
+      $('.env-hint', ov).classList.add('hidden');
+      setTimeout(() => { confetti(innerWidth / 2, innerHeight / 2.2, 120); $('#envOk').classList.remove('hidden'); }, 900);
+    });
+    $('#envOk').addEventListener('click', () => {
+      try { localStorage.setItem(key, '1'); } catch {}
+      ov.classList.add('bye'); setTimeout(() => ov.remove(), 400);
+    });
+  }
+
+  function tabSanta(g, body) {
+    const s = g.fromSanta;
+    if (!s) { body.innerHTML = `<div class="slide ink">${t('no_santa')}</div>`; return; }
+    const chat = chatBox(g, 'santa', t('chat_empty_receiver'));
+    body.innerHTML = `
+      <div class="grid two">
+        <div class="slide forest rise">
+          
+          <div class="frame">
+            <div class="eyebrow">${t('your_santa')}</div>
+            <div class="flex mt">
+              <span class="avatar lg mystery">?</span>
+              <h2 class="section">${t('secret_santa')}</h2>
+            </div>
+            <p class="muted mt">${t('santa_anon_d')}</p>
+            <div class="flex mt-s">${s.bought ? `<span class="pill gold">${t('santa_bought')}</span>` : `<span class="pill">${t('santa_choosing')}</span>`}</div>
+            <form id="recvForm" class="mt">
+              <label class="flex" style="cursor:pointer;margin-bottom:14px">
+                <input type="checkbox" name="received" ${s.received ? 'checked' : ''} style="width:20px;height:20px;accent-color:#c9a46a">
+                <span>${t('mark_received')}</span>
+              </label>
+              <label class="field"><span>${t('thanks')}</span><textarea class="input" name="thanks" maxlength="500" placeholder="${t('thanks_ph')}">${esc(s.thanks)}</textarea></label>
+              <div class="field"><span>${t('gift_photo')}</span>
+                <div class="photo-drop" id="photoDrop">
+                  ${s.thanksPhoto ? `<img src="${esc(s.thanksPhoto)}" alt="">` : `<div class="faint small">${t('photo_add')}</div>`}
+                  <input type="file" accept="image/*" id="photoInput">
+                </div>
+                ${s.thanksPhoto ? `<button type="button" class="btn ghost sm" id="photoDel" style="justify-self:start">✕ ${t('photo_remove')}</button>` : ''}
+              </div>
+              <button class="btn ghost" type="submit">${t('save')}</button>
+            </form>
+          </div>
+        </div>
+        <div class="slide ink rise d1">
+          <div class="slide-head"><h3>${t('chat_santa')}</h3><span class="pill">${t('santa_hidden')}</span></div>
+          ${chat.html}
+        </div>
+      </div>`;
+    chat.mount();
+    let photo;
+    $('#photoInput').addEventListener('change', async (e) => {
+      const file = e.target.files[0]; if (!file) return;
+      try {
+        photo = await shrinkImage(file);
+        $('#photoDrop').querySelector('img, div')?.remove();
+        $('#photoDrop').insertAdjacentHTML('afterbegin', `<img src="${photo}" alt="">`);
+      } catch (err) { fail(err); }
+    });
+    $('#photoDel')?.addEventListener('click', (e) => { photo = ''; e.target.remove(); $('#photoDrop img')?.remove(); $('#photoDrop').insertAdjacentHTML('afterbegin', `<div class="faint small">${t('photo_add')}</div>`); });
+    $('#recvForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = e.target;
+      const wasReceived = s.received;
+      try {
+        await api('POST', `/api/groups/${g.id}/received`, { value: f.received.checked, thanks: f.thanks.value, ...(photo !== undefined ? { photo } : {}) });
+        toast(t('saved'));
+        if (f.received.checked && !wasReceived) { s.received = true; burstAt(f.querySelector('button[type=submit]')); }
+      } catch (err) { fail(err); }
+    });
+  }
+
+  async function tabReveal(g, body, reload) {
+    const st = g.reveal;
+    if (st.revealed) {
+      const pairs = await api('GET', `/api/groups/${g.id}/reveal`);
+      body.innerHTML = `
+        <div class="center mb rise"><div class="eyebrow">${t('reveal_eyebrow')}</div><h2 class="section mt-s">${t('who_gifted_whom')}</h2><p class="muted">${t('tap_to_flip')}</p></div>
+        <div class="reveal-grid">
+          ${pairs.map((p, i) => `
+            <div class="flip" data-i="${i}">
+              <div class="front"><div>${star()}<div class="eyebrow mt">${t('santa_n', { n: i + 1 })}</div></div></div>
+              <div class="back"><div>
+                <div class="pair">
+                  ${ava(p.giver, '')}
+                  <span class="arrow">→</span>
+                  ${ava(p.receiver, '')}
+                </div>
+                <div class="mt-s"><b>${esc(p.giver.name)}</b> <span class="muted">${t('gifted')}</span> <b>${esc(p.receiver.name)}</b></div>
+                ${p.thanksPhoto ? `<img class="gift-photo" src="${esc(p.thanksPhoto)}" alt="">` : ''}
+                ${p.thanks ? `<div class="thanks">«${esc(p.thanks)}»</div>` : ''}
+              </div></div>
+            </div>`).join('')}
+        </div>
+        <div class="center mt"><button class="btn ghost" id="flipAll">${t('reveal_all')}</button></div>`;
+      $$('.flip').forEach((f) => f.addEventListener('click', () => f.classList.toggle('on')));
+      $$('.flip').forEach((f, i) => { f.style.setProperty('--d', `${i * 90}ms`); f.classList.add('deal'); });
+      $('#flipAll').addEventListener('click', () => { confetti(); $$('.flip').forEach((f, i) => setTimeout(() => f.classList.add('on'), i * 280)); });
+      return;
+    }
+    body.innerHTML = `
+      <div class="slide wine center rise" style="max-width:720px;margin:0 auto">
+        
+        <div class="frame" style="margin-top:18px">
+          <div style="width:60px;height:60px;margin:6px auto 16px">${star()}</div>
+          <h2 class="section">${t('reveal_title')}</h2>
+          <p class="muted">${t('reveal_d')}</p>
+          <div class="bignum mt"><span data-count="${st.votes}">0</span><span class="faint" style="font-size:.5em"> / ${st.needed}</span></div>
+          <div class="eyebrow mt-s">${t('votes_needed')}</div>
+          ${!st.dateReached ? `<div class="alert info mt">${t('reveal_date', { date: fmtDate(g.exchange_at, true) })}</div>` : ''}
+          <button class="btn ${g.myRevealVote ? 'ghost' : 'gold'} mt magnet" id="voteBtn">${g.myRevealVote ? t('unvote') : t('vote_reveal')}</button>
+        </div>
+      </div>`;
+    $('#voteBtn').addEventListener('click', async () => {
+      try {
+        const r = await api('POST', `/api/groups/${g.id}/reveal-vote`, { value: !g.myRevealVote });
+        if (r.revealed) { toast(t('revealed_now')); confetti(); }
+        reload();
+      } catch (err) { fail(err); }
+    });
+  }
+
+  async function tabPool(g, body, reload) {
+    const pools = await api('GET', `/api/groups/${g.id}/pools`);
+    const others = g.members.filter((m) => m.id !== S.me.id);
+    const cur = (n) => money(n, g.currency);
+    body.innerHTML = `
+      <div class="grid two">
+        <div class="stack">
+          ${pools.length ? pools.map((p) => {
+            const mine = p.contributions.find((c) => c.mine);
+            const pct = Math.min(100, Math.round((p.pledged / p.target) * 100));
+            const paidPct = Math.min(100, Math.round((p.paid / p.target) * 100));
+            return `
+            <div class="slide ink pool ${p.status === 'bought' ? 'done' : ''}" data-pool="${p.id}">
+              <div class="between">
+                <div>
+                  <div class="eyebrow">${p.forName ? t('pool_for_x', { name: esc(p.forName) }) : t('pool_common')}</div>
+                  <h3 class="mt-s">${esc(p.title)}</h3>
+                </div>
+                ${p.status === 'bought' ? `<span class="pill ok">${t('pool_bought')}</span>` : `<span class="pill gold">${pct}%</span>`}
+              </div>
+              <div class="pool-bar mt"><i class="paid" style="width:0" data-w="${paidPct}%"></i><i class="pledged" style="width:0" data-w="${pct}%"></i></div>
+              <div class="between small mt-s"><span><b>${cur(p.pledged)}</b> <span class="muted">${t('pool_of')} ${cur(p.target)}</span></span><span class="muted">${t('pool_paid_sum', { sum: cur(p.paid) })}</span></div>
+              ${p.url ? `<a class="small" href="${esc(p.url)}" target="_blank" rel="noopener noreferrer nofollow">${esc(new URL(p.url).hostname.replace(/^www\./, ''))} ↗</a>` : ''}
+              <div class="people mt">
+                ${p.contributions.map((c) => `
+                  <div class="person">${ava(c, 'sm')}<span class="name">${esc(c.name)}${c.mine ? ` <span class="faint">(${t('you')})</span>` : ''}</span>
+                    <span class="small">${cur(c.amount)}</span>${c.paid ? `<span class="pill ok">${t('pool_paid_yes')}</span>` : `<span class="pill">${t('pool_promised')}</span>`}</div>`).join('') || `<p class="faint small">${t('pool_nobody')}</p>`}
+              </div>
+              ${p.status === 'open' ? `
+                <form class="pool-form flex mt" data-act="contribute">
+                  <input class="input" name="amount" type="number" min="0" step="100" placeholder="${t('pool_amount')}" value="${mine ? mine.amount : ''}" style="flex:1;min-width:140px">
+                  <button class="btn sm" type="submit">${mine ? t('pool_update') : t('pool_join')}</button>
+                  ${mine ? `<button class="btn ghost sm" type="button" data-act="paid" data-v="${!mine.paid}">${mine.paid ? t('pool_unpaid') : t('pool_mark_paid')}</button>` : ''}
+                </form>` : ''}
+              <div class="flex mt small muted">
+                <span>${t('pool_by', { name: esc(p.creatorName) })}</span>
+                ${p.isCreator ? `<span class="spacer"></span>
+                  <button class="btn ghost sm" type="button" data-act="status" data-v="${p.status === 'open' ? 'bought' : 'open'}">${p.status === 'open' ? t('pool_mark_bought') : t('pool_reopen')}</button>
+                  <button class="btn danger sm" type="button" data-act="delete">${t('remove')}</button>` : ''}
+              </div>
+            </div>`;
+          }).join('') : `<div class="slide ink"><h3>${t('pool_empty_t')}</h3><p class="muted">${t('pool_empty_d')}</p></div>`}
+        </div>
+        <div class="slide wine">
+          <h3>${t('pool_new')}</h3>
+          <p class="muted small">${t('pool_d')}</p>
+          <form id="poolForm" class="mt">
+            <label class="field"><span>${t('pool_gift')}</span><input class="input" name="title" required maxlength="120" placeholder="${t('pool_gift_ph')}"></label>
+            <label class="field"><span>${t('pool_target')}, ${esc(g.currency)}</span><input class="input" name="target" type="number" min="1" step="100" required placeholder="60000"></label>
+            <label class="field"><span>${t('pool_for')}</span>
+              <select class="input" name="forUserId">
+                <option value="">${t('pool_for_other')}</option>
+                ${others.map((m) => `<option value="${m.id}">${esc(m.name)}</option>`).join('')}
+              </select>
+            </label>
+            <label class="field" id="forLabelField"><span>${t('pool_for_label')}</span><input class="input" name="forLabel" maxlength="60" placeholder="${t('pool_for_label_ph')}"></label>
+            <label class="field"><span>${t('wish_link')}</span><input class="input" name="url" type="url" maxlength="1000" placeholder="https://kaspi.kz/…"></label>
+            <button class="btn" type="submit">${t('pool_create')}</button>
+          </form>
+          <p class="faint small mt">${t('pool_note')}</p>
+        </div>
+      </div>`;
+    const form = $('#poolForm');
+    form.forUserId.addEventListener('change', () => $('#forLabelField').classList.toggle('hidden', !!form.forUserId.value));
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = formData(form);
+      try { await api('POST', `/api/groups/${g.id}/pools`, { ...f, target: Number(f.target), forUserId: f.forUserId ? Number(f.forUserId) : null }); toast(t('pool_created')); reload(); } catch (err) { fail(err); }
+    });
+    $$('.pool').forEach((card) => {
+      const pid = card.dataset.pool;
+      card.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try { await api('POST', `/api/groups/${g.id}/pools/${pid}/contribute`, { amount: Number(e.target.amount.value || 0) }); toast(t('saved')); reload(); } catch (err) { fail(err); }
+      });
+      card.addEventListener('click', async (e) => {
+        const b = e.target.closest('button[data-act]'); if (!b || b.type === 'submit') return;
+        try {
+          if (b.dataset.act === 'paid') { await api('POST', `/api/groups/${g.id}/pools/${pid}/paid`, { value: b.dataset.v === 'true' }); if (b.dataset.v === 'true') burstAt(b); }
+          if (b.dataset.act === 'status') { await api('POST', `/api/groups/${g.id}/pools/${pid}/status`, { status: b.dataset.v }); if (b.dataset.v === 'bought') confetti(); }
+          if (b.dataset.act === 'delete') { if (!confirm(t('pool_delete_confirm'))) return; await api('DELETE', `/api/groups/${g.id}/pools/${pid}`); }
+          setTimeout(reload, b.dataset.v === 'bought' ? 600 : 0);
+        } catch (err) { fail(err); }
+      });
+    });
+  }
+
+  function tabSettings(g, body, reload) {
+    body.innerHTML = `
+      <div class="slide ink rise" style="max-width:720px">
+        <div class="slide-head"><h3>${t('edit_group')}</h3></div>
+        <form id="gform">${groupForm(g)}<button class="btn mt" type="submit">${t('save')}</button></form>
+      </div>`;
+    $('#gform').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try { await api('PATCH', `/api/groups/${g.id}`, readGroupForm(e.target)); toast(t('saved')); reload(); } catch (err) { fail(err); }
+    });
+  }
+
+  // ---------- профиль ----------
+  function viewProfile() {
+    const me = S.me;
+    app.innerHTML = `
+      <div class="grid two">
+        <div class="slide forest rise">
+          
+          <div class="frame" style="margin-top:18px">
+            <div class="eyebrow">${t('profile')}</div>
+            <div class="flex mt">
+              <span class="avatar lg" id="avPreview" style="--c:${esc(me.color)}">${initials(me.name)}</span>
+              <div><h2 class="section">${esc(me.name)}</h2><div class="muted small">${esc(me.email)}</div></div>
+            </div>
+            <form id="profForm" class="mt">
+              <label class="field"><span>${t('name')}</span><input class="input" name="name" maxlength="50" required value="${esc(me.name)}"></label>
+              <div class="field"><span>${t('color')}</span><div class="choices">${me.colors.map((c) => `<button type="button" class="swatch ${c === me.color ? 'on' : ''}" data-color="${c}" style="background:${c}"></button>`).join('')}</div></div>
+              <button class="btn" type="submit">${t('save')}</button>
+            </form>
+          </div>
+        </div>
+        <div class="stack">
+          <div class="slide ink rise d1">
+            <div class="slide-head"><h3>${t('notifications')}</h3></div>
+            <p class="muted small">${t('notif_d')}</p>
+            ${me.telegram.available
+              ? (me.telegram.linked ? `<span class="pill ok">✓ ${t('tg_linked')}</span>` : `<button class="btn ghost" id="tgBtn">${t('tg_link')}</button>`)
+              : `<p class="faint small">${t('tg_unavailable')}</p>`}
+          </div>
+          <div class="slide wine rise d2">
+            <div class="slide-head"><h3>${t('account')}</h3></div>
+            <button class="btn ghost" id="logoutBtn">${t('logout')}</button>
+            <details class="mt">
+              <summary class="small" style="cursor:pointer;color:var(--danger)">${t('delete_account')}</summary>
+              <p class="muted small mt-s">${t('delete_d')}</p>
+              <form id="delForm" class="flex">
+                <input class="input" type="password" name="password" required placeholder="${t('password')}" style="flex:1;min-width:180px" autocomplete="current-password">
+                <button class="btn danger" type="submit">${t('delete_forever')}</button>
+              </form>
+            </details>
+          </div>
+        </div>
+      </div>`;
+    const sel = { avatar: me.avatar, color: me.color };
+    $$('[data-av]').forEach((b) => b.addEventListener('click', () => {
+      sel.avatar = b.dataset.av; $$('[data-av]').forEach((x) => x.classList.toggle('on', x === b)); $('#avPreview').textContent = sel.avatar;
+    }));
+    $$('[data-color]').forEach((b) => b.addEventListener('click', () => {
+      sel.color = b.dataset.color; $$('[data-color]').forEach((x) => x.classList.toggle('on', x === b)); $('#avPreview').style.setProperty('--c', sel.color);
+    }));
+    $('#profForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try { await api('PATCH', '/api/me', { name: e.target.name.value, ...sel }); await refreshMe(); toast(t('saved')); viewProfile(); } catch (err) { fail(err); }
+    });
+    $('#tgBtn')?.addEventListener('click', async () => {
+      try { const { url } = await api('POST', '/api/me/telegram-link'); window.open(url, '_blank', 'noopener'); } catch (err) { fail(err); }
+    });
+    $('#logoutBtn').addEventListener('click', async () => {
+      await api('POST', '/api/auth/logout').catch(() => {});
+      S.me = null; renderChrome(); location.hash = '#/'; render();
+    });
+    $('#delForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!confirm(t('delete_confirm'))) return;
+      try { await api('DELETE', '/api/me', { password: e.target.password.value }); S.me = null; renderChrome(); toast(t('deleted')); location.hash = '#/'; render(); } catch (err) { fail(err); }
+    });
+  }
+
+  // ---------- анимации ----------
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const SR = ['.slide', '.person', '.wish', '.idea', '.howto li', '.gcard', '.tag', '.kv', '.invite', '.people > p', '.note'].map((x) => `${x}:not(.rise)`).join(', ');
+  const io = 'IntersectionObserver' in window ? new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (!e.isIntersecting) continue;
+      e.target.classList.add('in');
+      io.unobserve(e.target);
+    }
+  }, { rootMargin: '0px 0px -6% 0px', threshold: 0.08 }) : null;
+
+  // слова заголовка поднимаются из-под «маски»
+  function splitWords(el) {
+    if (el.dataset.split || el.children.length) return;
+    el.dataset.split = '1';
+    const words = el.textContent.split(/(\s+)/);
+    let i = 0;
+    el.innerHTML = words.map((w) => (/^\s+$/.test(w) ? w : `<span class="w"><span style="--i:${i++}">${esc(w)}</span></span>`)).join('');
+  }
+  // буквы большого заголовка
+  function splitChars(el, start = 0) {
+    let i = start;
+    el.innerHTML = el.innerHTML.split(/(<br>)/).map((part) => part === '<br>' ? part
+      : [...part].map((ch) => (ch === ' ' ? ' ' : `<span class="ch" style="--i:${i++}">${ch}</span>`)).join('')).join('');
+    return i;
+  }
+
+  function animateIn(root) {
+    if (reduced || !root.querySelectorAll) return;
+    $$('h2.section, h1.display:not(.hero-display), .gcard h3, .env-name', root).forEach(splitWords);
+    const groups = new Map();
+    const nodes = root.matches?.(SR) ? [root] : [];
+    nodes.push(...$$(SR, root));
+    for (const el of nodes) {
+      if (el.classList.contains('sr')) continue;
+      el.classList.add('sr');
+      const parent = el.parentElement;
+      const n = groups.get(parent) || 0;
+      groups.set(parent, n + 1);
+      el.style.setProperty('--d', `${Math.min(n, 10) * 55}ms`);
+      if (io) io.observe(el); else el.classList.add('in');
+    }
+    // полосы прогресса и счётчики
+    $$('i[data-w]', root).forEach((b) => requestAnimationFrame(() => requestAnimationFrame(() => { b.style.width = b.dataset.w; })));
+    $$('[data-count]', root).forEach((el) => {
+      const to = Number(el.dataset.count), t0 = performance.now(), dur = 900;
+      const step = (now) => {
+        const k = Math.min(1, (now - t0) / dur), e = 1 - (1 - k) ** 3;
+        el.textContent = Math.round(to * e);
+        if (k < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    });
+    // скользящая линия под вкладками
+    const tabs = $('.tabs', root);
+    if (tabs && !$('.ink', tabs)) {
+      const ink = document.createElement('i');
+      ink.className = 'ink';
+      tabs.appendChild(ink);
+      const on = $('.tab.on', tabs);
+      const place = (el, instant) => {
+        if (!el) return;
+        ink.style.transition = instant ? 'none' : '';
+        ink.style.width = `${el.offsetWidth}px`;
+        ink.style.transform = `translateX(${el.offsetLeft - tabs.scrollLeft}px)`;
+      };
+      if (S.lastInk) { ink.style.transition = 'none'; ink.style.width = `${S.lastInk.w}px`; ink.style.transform = `translateX(${S.lastInk.x}px)`; }
+      requestAnimationFrame(() => requestAnimationFrame(() => place(on)));
+      if (on) S.lastInk = { w: on.offsetWidth, x: on.offsetLeft };
+      tabs.addEventListener('pointerdown', (e) => { const b = e.target.closest('.tab'); if (b) { place(b); S.lastInk = { w: b.offsetWidth, x: b.offsetLeft }; } });
+      tabs.addEventListener('scroll', () => place($('.tab.on', tabs), true));
+    }
+  }
+
+  // каждая смена экрана — мягкое появление
+  new MutationObserver((muts) => {
+    for (const m of muts) {
+      for (const n of m.addedNodes) if (n.nodeType === 1) animateIn(n);
+    }
+    if (muts.some((m) => m.target === app && m.addedNodes.length)) {
+      app.classList.remove('view-in'); void app.offsetWidth; app.classList.add('view-in');
+      if (!$('.tabs', app)) S.lastInk = null;
+    }
+  }).observe(app, { childList: true, subtree: true });
+
+  // колокольчик качается, когда появились новые уведомления
+  let lastUnread = 0;
+  const ringBell = () => {
+    if (!S.me) return;
+    if (S.me.unread > lastUnread) { const b = $('#bell'); b.classList.remove('ring'); void b.offsetWidth; b.classList.add('ring'); }
+    lastUnread = S.me.unread;
+  };
+
+  // ---------- эффекты, которые цепляют ----------
+  const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  S.mouse = null;
+
+  // заставка: звезда рисуется линией, занавес расходится
+  function intro() {
+    if (reduced) return;
+    try { if (sessionStorage.getItem('intro')) return; sessionStorage.setItem('intro', '1'); } catch {}
+    document.documentElement.classList.add('intro-on');
+    const ov = document.createElement('div');
+    ov.className = 'intro';
+    ov.innerHTML = `<div class="curtain top"></div><div class="curtain bottom"></div>
+      <svg class="intro-star" viewBox="0 0 100 100"><g stroke="#e3c48e" stroke-width="3" fill="none" stroke-linecap="round">
+        <path d="M50 6v88"/><path d="M6 50h88"/><path d="M19 19l62 62"/><path d="M81 19L19 81"/></g></svg>
+      <div class="intro-word">${esc(t('brand'))}</div>`;
+    document.body.appendChild(ov);
+    setTimeout(() => ov.classList.add('open'), 1500);
+    setTimeout(() => ov.remove(), 2700);
+  }
+
+  if (fine && !reduced) {
+    // слои глубины от курсора
+    let raf = 0;
+    addEventListener('pointermove', (e) => {
+      S.mouse = { x: e.clientX, y: e.clientY };
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        const nx = e.clientX / innerWidth - 0.5, ny = e.clientY / innerHeight - 0.5;
+        document.documentElement.style.setProperty('--mx', nx.toFixed(3));
+        document.documentElement.style.setProperty('--my', ny.toFixed(3));
+      });
+    }, { passive: true });
+    addEventListener('pointerleave', () => { S.mouse = null; });
+
+    // объёмный наклон карточек
+    const TILT = '.gcard, .tag, .tilt';
+    document.addEventListener('pointermove', (e) => {
+      const el = e.target.closest(TILT);
+      if (!el || el.closest('.envelope-ov')) return;
+      const r = el.getBoundingClientRect();
+      const px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
+      el.style.setProperty('--rx', `${((0.5 - py) * 7).toFixed(2)}deg`);
+      el.style.setProperty('--ry', `${((px - 0.5) * 9).toFixed(2)}deg`);
+      el.style.setProperty('--gx', `${(px * 100).toFixed(1)}%`);
+      el.style.setProperty('--gy', `${(py * 100).toFixed(1)}%`);
+      el.classList.add('tilting');
+    }, { passive: true });
+    document.addEventListener('pointerout', (e) => {
+      const el = e.target.closest?.(TILT);
+      if (el && !el.contains(e.relatedTarget)) { el.classList.remove('tilting'); el.style.removeProperty('--rx'); el.style.removeProperty('--ry'); }
+    });
+
+    // магнитные кнопки
+    document.addEventListener('pointermove', (e) => {
+      const b = e.target.closest('.btn.magnet');
+      if (!b) return;
+      const r = b.getBoundingClientRect();
+      b.style.transform = `translate(${((e.clientX - r.left - r.width / 2) * 0.25).toFixed(1)}px, ${((e.clientY - r.top - r.height / 2) * 0.35).toFixed(1)}px)`;
+    }, { passive: true });
+    document.addEventListener('pointerout', (e) => {
+      const b = e.target.closest?.('.btn.magnet');
+      if (b && !b.contains(e.relatedTarget)) b.style.transform = '';
+    });
+  }
+
+  // параллакс при прокрутке
+  if (!reduced) {
+    let sraf = 0;
+    addEventListener('scroll', () => {
+      if (sraf) return;
+      sraf = requestAnimationFrame(() => { sraf = 0; document.documentElement.style.setProperty('--sy', String(Math.round(scrollY))); });
+    }, { passive: true });
+  }
+
+
+  // ---------- старт ----------
+  decorate();
+  fillStars();
+  if (!location.hash || location.hash === '#/' ) intro();
+  refreshMe().then(render);
+})();
