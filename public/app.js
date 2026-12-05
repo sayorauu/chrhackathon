@@ -259,12 +259,73 @@
       bar.innerHTML = `<div class="wrap"><span>${t('demo_banner')}</span><button class="btn sm" data-signup>${t('demo_signup')}</button></div>`;
     }
     if (S.me) {
-      prof.innerHTML = `<span class="avatar sm" style="--c:${esc(S.me.color)}" title="${esc(S.me.name)}">${initials(S.me.name)}</span>`;
+      prof.innerHTML = avatarHTML(S.me, 'sm');
+      prof.title = S.me.name;
       const b = $('#badge');
       b.textContent = S.me.unread; b.classList.toggle('hidden', !S.me.unread);
       if (typeof ringBell === 'function') setTimeout(ringBell);
     }
   }
+  // шапка Санты для аватара
+  const SANTA_HAT = '<svg viewBox="0 0 64 48" aria-hidden="true"><g stroke="#141414" stroke-width="3" stroke-linejoin="round"><path d="M8 36 C10 16 26 4 44 8 C52 10 56 18 56 26 L48 34 Z" fill="#f2545b"/><circle cx="56" cy="26" r="6" fill="#fffaf0"/><rect x="4" y="32" width="48" height="12" rx="6" fill="#fffaf0"/></g></svg>';
+  const avatarHTML = (u, cls = 'sm') => `<span class="av-wrap av-${cls}"><span class="avatar ${cls}" style="--c:${esc(u.color)}">${initials(u.name)}</span><span class="av-hat">${SANTA_HAT}</span></span>`;
+  // значок уведомления по типу
+  const NOTE_ICON = {
+    gift: '<path d="M3 9h18v4H3z"/><path d="M4.5 13h15v8h-15z"/><path d="M12 8.5C10 4 6.5 4 6.5 6.3 6.5 8 9 8.5 12 8.5zM12 8.5c2-4.5 5.5-4.5 5.5-2.2 0 1.7-2.5 2.2-5.5 2.2z"/>',
+    chat: '<path d="M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-8l-5 4.5V17H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/>',
+    clock: '<circle cx="12" cy="12" r="10"/><path class="cut" d="M12 6.5V12l3.5 2.5"/>',
+    reveal: '<rect x="2" y="4.5" width="20" height="15" rx="2.5"/><path class="cut" d="M3.5 6.5 12 12.8l8.5-6.3"/>',
+    warn: '<path d="M12 2 23 21H1z"/><path class="cut" d="M12 9v5M12 17.2v.1"/>',
+    list: '<path d="M5 2h10l4 4v16H5z"/><path class="cut" d="M8.5 9.5h7M8.5 13h7M8.5 16.5h4"/>',
+  };
+  const NOTE_KIND = { drawn: 'gift', message_from_santa: 'chat', message_from_recipient: 'chat', reminder: 'clock', revealed: 'reveal', draw_failed: 'warn', recipient_changed: 'gift', nudge: 'list' };
+  const noteIcon = (kind) => `<span class="ico note-ico"><svg viewBox="0 0 24 24" aria-hidden="true">${NOTE_ICON[NOTE_KIND[kind] || 'gift']}</svg></span>`;
+
+  // ---------- новогодняя загрузка ----------
+  const LOADER = document.createElement('div');
+  LOADER.className = 'xl-ov';
+  LOADER.setAttribute('role', 'status');
+  LOADER.setAttribute('aria-live', 'polite');
+  const BULB_COLORS = ['#f2545b', '#ffc74f', '#4db6ec', '#2fa36b', '#ff8a3d', '#f2545b', '#ffc74f'];
+  LOADER.innerHTML = `
+    <div class="xl-snow">${Array.from({ length: 18 }, (_, i) => `<i style="--x:${(i * 53) % 100};--d:${(i % 6) * 0.35};--s:${0.6 + (i % 4) * 0.25}"></i>`).join('')}</div>
+    <div class="xl-card">
+      <svg class="xl-garland" viewBox="0 0 320 64" aria-hidden="true">
+        <path d="M4 10 Q80 46 160 18 T316 10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+        ${BULB_COLORS.map((c, i) => { const x = 22 + i * 46; const y = [22, 33, 26, 18, 21, 25, 16][i]; return `<g class="xl-bulb" style="--i:${i};--c:${c}"><rect x="${x - 4}" y="${y - 2}" width="8" height="7" rx="1.5" fill="currentColor"/><ellipse cx="${x}" cy="${y + 15}" rx="8" ry="11" fill="${c}" stroke="currentColor" stroke-width="2.5"/></g>`; }).join('')}
+      </svg>
+      <div class="xl-gift" aria-hidden="true">
+        <span class="xl-spark k1">✦</span><span class="xl-spark k2">✦</span><span class="xl-spark k3">✦</span>
+        <div class="xl-lid"><i class="xl-bow l"></i><i class="xl-bow r"></i></div>
+        <div class="xl-box"><i class="xl-ribbon"></i></div>
+      </div>
+      <div class="xl-text"></div>
+    </div>`;
+  document.body.appendChild(LOADER);
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let loaderShownAt = 0;
+  function showLoader(text) {
+    $('.xl-text', LOADER).textContent = text;
+    if (!LOADER.classList.contains('on')) { LOADER.classList.add('on'); loaderShownAt = performance.now(); }
+  }
+  async function hideLoader(minMs = 700) {
+    const left = minMs - (performance.now() - loaderShownAt);
+    if (left > 0) await sleep(left);
+    LOADER.classList.remove('on');
+  }
+  // праздничная пауза на 2 секунды: смена происходит под заставкой
+  async function festive(text, action, ms = 2000) {
+    if (reducedMotion) ms = 500;
+    showLoader(text);
+    S.festive = true;
+    await sleep(ms * 0.45);
+    await action();
+    await sleep(ms * 0.55);
+    S.festive = false;
+    LOADER.classList.remove('on');
+  }
+
   // светлая / тёмная тема (выбор запоминается; по умолчанию — как в системе)
   function applyTheme(th, save) {
     document.documentElement.setAttribute('data-theme', th);
@@ -274,17 +335,21 @@
     $('meta[name=theme-color]')?.setAttribute('content', th === 'dark' ? '#16130f' : '#f3ead8');
   }
   $('#themeBtn')?.addEventListener('click', () => {
-    applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark', true);
+    const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    festive(t(next === 'dark' ? 'loading_dark' : 'loading_light'), () => applyTheme(next, true));
   });
   matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', (e) => {
     let saved = null; try { saved = localStorage.getItem('theme'); } catch {}
     if (!saved) applyTheme(e.matches ? 'dark' : 'light', false);
   });
   $('#lang').addEventListener('click', async (e) => {
-    const l = e.target.dataset.l; if (!l) return;
-    S.lang = l; localStorage.setItem('lang', l);
-    if (S.me) api('PATCH', '/api/me', { lang: l }).catch(() => {});
-    renderChrome(); render();
+    const l = e.target.dataset.l; if (!l || l === S.lang) return;
+    const label = (window.I18N[l] || window.I18N.ru).loading_lang;
+    festive(label, async () => {
+      S.lang = l; localStorage.setItem('lang', l);
+      if (S.me) api('PATCH', '/api/me', { lang: l }).catch(() => {});
+      renderChrome(); await render();
+    });
   });
 
   async function refreshMe() {
@@ -311,9 +376,12 @@
     const d = $('#drawer');
     if (!d.classList.contains('hidden')) { d.classList.add('hidden'); return; }
     const list = await api('GET', '/api/notifications').catch(() => []);
-    d.innerHTML = (tgNeeded() ? `<button class="note tg-note" data-tg>${TG_ICON}<span>${t('tg_link')}</span></button>` : '') + (list.length
-      ? list.map((n) => `<div class="note ${n.read ? '' : 'unread'}" data-g="${n.groupId || ''}">${esc(n.text)}<time>${fmtTime(n.at)}</time></div>`).join('')
-      : `<div class="note faint">${t('no_notifications')}</div>`);
+    const unread = list.filter((n) => !n.read).length;
+    d.innerHTML = `<div class="dr-head"><b>${t('notifications')}</b>${unread ? `<span class="dr-count">${unread}</span>` : ''}</div>`
+      + (tgNeeded() ? `<button class="note tg-note" data-tg>${TG_ICON}<span>${t('tg_link')}</span></button>` : '')
+      + (list.length
+        ? `<div class="dr-list">${list.map((n, i) => `<button type="button" class="note ${n.read ? '' : 'unread'}" style="--i:${Math.min(i, 8)}" data-g="${n.groupId || ''}">${noteIcon(n.kind)}<span class="note-body"><span class="note-text">${esc(n.text)}</span><time>${fmtTime(n.at)}</time></span>${n.read ? '' : '<i class="note-dot"></i>'}</button>`).join('')}</div>`
+        : `<div class="dr-empty"><span class="ico">${'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>'}</span><p>${t('no_notifications')}</p></div>`);
     d.classList.remove('hidden');
     await api('POST', '/api/notifications/read').catch(() => {});
     if (S.me) { S.me.unread = 0; renderChrome(); }
@@ -333,6 +401,10 @@
   // ---------- роутер ----------
   function clearTimers() { S.timers.forEach(clearInterval); S.timers = []; }
   async function render() {
+    const slow = setTimeout(() => showLoader(t('loading')), 450);
+    try { return await renderInner(); } finally { clearTimeout(slow); if (LOADER.classList.contains('on') && !S.festive) hideLoader(); }
+  }
+  async function renderInner() {
     clearTimers();
     window.scrollTo({ top: 0 });
     const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
@@ -538,6 +610,19 @@
         <a class="slide gcard add rise" href="#/new"><div><span class="ico ico-lg add-art"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 3h3v7.5H21v3h-7.5V21h-3v-7.5H3v-3h7.5z"/></svg></span><h3>${t('create_group')}</h3><p class="muted small">${t('create_group_d')}</p></div></a>
       </div>`;
     $('#tgCta')?.addEventListener('click', connectTelegram);
+    $('.gcard.add')?.addEventListener('pointerdown', (e) => {
+      const card = e.currentTarget, r = card.getBoundingClientRect();
+      for (let i = 0; i < 10; i++) {
+        const sp = document.createElement('i');
+        sp.className = 'add-spark';
+        const a = (i / 10) * Math.PI * 2;
+        sp.style.left = `${e.clientX - r.left}px`; sp.style.top = `${e.clientY - r.top}px`;
+        sp.style.setProperty('--dx', `${Math.cos(a) * 70}px`); sp.style.setProperty('--dy', `${Math.sin(a) * 70}px`);
+        sp.style.background = ['#f2545b', '#ffc74f', '#4db6ec', '#2fa36b'][i % 4];
+        card.appendChild(sp);
+        setTimeout(() => sp.remove(), 700);
+      }
+    });
     const tickNY = () => {
       const el = $('#nyClock'); if (!el) return;
       const d = Math.max(0, ny - Date.now());
@@ -1202,50 +1287,60 @@
   function viewProfile() {
     const me = S.me;
     app.innerHTML = `
-      <div class="grid two">
-        <div class="slide forest rise">
-          
-          <div class="frame" style="margin-top:18px">
-            <div class="eyebrow">${t('profile')}</div>
-            <div class="flex mt">
-              <span class="avatar lg" id="avPreview" style="--c:${esc(me.color)}">${initials(me.name)}</span>
-              <div><h2 class="section">${esc(me.name)}</h2><div class="muted small">${esc(me.email)}</div></div>
+      <section class="prof">
+        <div class="tile prof-hero">
+          <div class="prof-av" id="avPreview" style="--c:${esc(me.color)}">${avatarHTML(me, 'xl')}</div>
+          <div class="prof-id">
+            <span class="chip">${t('profile')}</span>
+            <h1 class="display">${esc(me.name)}</h1>
+            <p class="prof-mail">${String(me.email).endsWith('@demo.invalid') ? t('demo_banner') : esc(me.email)}</p>
+            <div class="prof-chips">
+              <span class="chip" id="profGroups">…</span>
+              <span class="chip">${me.telegram.linked ? '✓ ' + t('tg_linked') : 'Telegram —'}</span>
+              <span class="chip">${S.lang.toUpperCase()}</span>
             </div>
-            <form id="profForm" class="mt">
-              <label class="field"><span>${t('name')}</span><input class="input" name="name" maxlength="50" required value="${esc(me.name)}"></label>
-              <div class="field"><span>${t('color')}</span><div class="choices">${me.colors.map((c) => `<button type="button" class="swatch ${c === me.color ? 'on' : ''}" data-color="${c}" style="background:${c}"></button>`).join('')}</div></div>
+          </div>
+        </div>
+        <div class="prof-grid">
+          <div class="slide ink">
+            <div class="slide-head"><h3>${t('profile')}</h3></div>
+            <form id="profForm">
+              <label class="field"><span>${t('name')}</span><input class="input" name="name" id="profName" maxlength="50" required value="${esc(me.name)}"></label>
+              <div class="field"><span>${t('color')}</span><div class="choices">${me.colors.map((c) => `<button type="button" class="swatch ${c === me.color ? 'on' : ''}" data-color="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}</div></div>
               <button class="btn" type="submit">${t('save')}</button>
             </form>
           </div>
-        </div>
-        <div class="stack">
-          <div class="slide ink rise d1">
-            <div class="slide-head"><h3>${t('notifications')}</h3></div>
-            <p class="muted small">${t('notif_d')}</p>
-            ${me.telegram.available
-              ? (me.telegram.linked ? `<span class="pill ok">✓ ${t('tg_linked')}</span>` : `<button class="btn" id="tgBtn">${TG_ICON}${t('tg_link')}</button>`)
-              : `<p class="faint small">${t('tg_unavailable')}</p>`}
+          <div class="stack">
+            <div class="slide ink">
+              <div class="slide-head"><h3>${t('notifications')}</h3></div>
+              <p class="muted small">${t('notif_d')}</p>
+              ${me.telegram.available
+                ? (me.telegram.linked ? `<span class="pill ok">✓ ${t('tg_linked')}</span>` : `<button class="btn" id="tgBtn">${TG_ICON}${t('tg_link')}</button>`)
+                : `<p class="faint small">${t('tg_unavailable')}</p>`}
+            </div>
+            <div class="slide ink">
+              <div class="slide-head"><h3>${t('account')}</h3></div>
+              <button class="btn ghost" id="logoutBtn">${t('logout')}</button>
+              <details class="mt">
+                <summary class="small" style="cursor:pointer;color:var(--danger)">${t('delete_account')}</summary>
+                <p class="muted small mt-s">${t('delete_d')}</p>
+                <form id="delForm" class="flex">
+                  <input class="input" type="password" name="password" required placeholder="${t('password')}" style="flex:1;min-width:180px" autocomplete="current-password">
+                  <button class="btn danger" type="submit">${t('delete_forever')}</button>
+                </form>
+              </details>
+            </div>
           </div>
-          <div class="slide ink rise d2">
-            <div class="slide-head"><h3>${t('account')}</h3></div>
-            <button class="btn ghost" id="logoutBtn">${t('logout')}</button>
-            <details class="mt">
-              <summary class="small" style="cursor:pointer;color:var(--danger)">${t('delete_account')}</summary>
-              <p class="muted small mt-s">${t('delete_d')}</p>
-              <form id="delForm" class="flex">
-                <input class="input" type="password" name="password" required placeholder="${t('password')}" style="flex:1;min-width:180px" autocomplete="current-password">
-                <button class="btn danger" type="submit">${t('delete_forever')}</button>
-              </form>
-            </details>
-          </div>
         </div>
-      </div>`;
+      </section>`;
+    api('GET', '/api/groups').then((g) => { const el = $('#profGroups'); if (el) el.textContent = `${t('my_groups')}: ${g.length}`; }).catch(() => {});
+    $('#profName').addEventListener('input', (e) => { const h = $('.prof-id h1'); if (h) h.textContent = e.target.value || me.name; });
     const sel = { avatar: me.avatar, color: me.color };
     $$('[data-av]').forEach((b) => b.addEventListener('click', () => {
       sel.avatar = b.dataset.av; $$('[data-av]').forEach((x) => x.classList.toggle('on', x === b)); $('#avPreview').textContent = sel.avatar;
     }));
     $$('[data-color]').forEach((b) => b.addEventListener('click', () => {
-      sel.color = b.dataset.color; $$('[data-color]').forEach((x) => x.classList.toggle('on', x === b)); $('#avPreview').style.setProperty('--c', sel.color);
+      sel.color = b.dataset.color; $$('[data-color]').forEach((x) => x.classList.toggle('on', x === b)); $('#avPreview .avatar')?.style.setProperty('--c', sel.color);
     }));
     $('#profForm').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -1436,5 +1531,5 @@
   decorate();
   fillStars();
   if (!location.hash || location.hash === '#/' ) intro();
-  refreshMe().then(render);
+  { const boot = setTimeout(() => showLoader(t('loading')), 300); refreshMe().then(render).finally(() => clearTimeout(boot)); }
 })();

@@ -4,7 +4,7 @@
   "outputDirectory": "public",
   "functions": {
     "api/index.js": {
-      "includeFiles": "{node_modules/@fontsource/manrope/**,node_modules/@fontsource/unbounded/**,node_modules/@fontsource/onest/**,node_modules/qrcode-generator/dist/**}"
+      "includeFiles": "{node_modules/@fontsource/manrope/**,node_modules/@fontsource/unbounded/**,node_modules/@fontsource/onest/**,node_modules/@fontsource/montserrat/**,node_modules/qrcode-generator/dist/**}"
     }
   },
   "rewrites": [
