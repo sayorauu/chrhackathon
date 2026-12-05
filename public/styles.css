@@ -1927,3 +1927,64 @@ html.scrolled .tb-lights { opacity: 0; transform: translateY(-14px); }
 .env-card .avatar { flex: none; border: 3px solid #141414; }
 .env-name { margin: 0; line-height: 1.05; }
 @media (max-width: 560px) { .env-card { padding: 14px; gap: 6px; } .env-card .avatar.lg { width: 60px; height: 60px; font-size: 26px; } }
+
+/* ===== v19: ровнее ===== */
+/* полоса демо: кнопка не выше самой полосы */
+.demo-bar .wrap { min-height: 52px; align-items: center; }
+.demo-bar .btn { padding: 8px 14px; font-size: 13.5px; line-height: 1.2; box-shadow: 2px 2px 0 rgba(20, 20, 20, 0.35); }
+/* две колонки одной высоты */
+.grid.two { align-items: stretch; }
+.grid.two > .stack { display: flex; flex-direction: column; gap: 20px; }
+.grid.two > .stack > * + * { margin-top: 0; }
+.grid.two > .stack > :last-child { flex: 1; }
+/* номера в вишлисте одной ширины */
+.wish .n { width: 46px; flex: none; }
+/* поле и кнопка в одной строке — одной высоты */
+form.flex, .flex:has(> .input), .between form { align-items: stretch; }
+form.flex .btn, .flex:has(> .input) > .btn, .between form .btn { min-height: 0; display: inline-flex; align-items: center; }
+/* быстрые ответы в чате: видно, что ленту можно листать */
+.chips { -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); padding-right: 24px; }
+
+/* ===== v19: новогоднее настроение ===== */
+/* бант на карточках групп — как на подарке */
+.gcard:not(.add)::before {
+  content: ''; display: block !important; position: absolute; inset: auto; top: -4px; right: 26px; left: auto; bottom: auto; width: 58px; height: 44px; z-index: 3; opacity: 1; border-radius: 0;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 58 44'><g stroke='%23141414' stroke-width='2.5' stroke-linejoin='round'><path d='M24 18 L14 42 L21 38 L25 43 L28 20 Z' fill='%23f2545b'/><path d='M34 18 L44 42 L37 38 L33 43 L30 20 Z' fill='%23f2545b'/><path d='M29 16 C16 2 2 6 6 15 C9 22 20 20 29 16 Z' fill='%23f2545b'/><path d='M29 16 C42 2 56 6 52 15 C49 22 38 20 29 16 Z' fill='%23f2545b'/><circle cx='29' cy='16' r='6' fill='%23ffc74f'/></g></svg>") no-repeat center / contain;
+  transform-origin: 50% 30%; transition: transform 0.5s var(--spring);
+}
+.gcard:not(.add):hover::before { transform: rotate(-10deg) scale(1.12); }
+/* шапка Санты на логотипе */
+.logo-ico { position: relative; overflow: visible; }
+.logo-ico::after {
+  content: ''; position: absolute; right: -12px; top: -15px; width: 30px; height: 24px; transform: rotate(18deg); pointer-events: none;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 48'><g stroke='%23141414' stroke-width='4' stroke-linejoin='round'><path d='M8 36 C10 16 26 4 44 8 C52 10 56 18 56 26 L48 34 Z' fill='%23f2545b'/><circle cx='56' cy='26' r='6' fill='%23fffaf0'/><rect x='4' y='32' width='48' height='12' rx='6' fill='%23fffaf0'/></g></svg>") no-repeat center / contain;
+  transition: transform 0.4s var(--spring);
+}
+.brand:hover .logo-ico::after { transform: rotate(4deg) translateY(-3px); }
+/* активная вкладка подчёркнута леденцом */
+.tabs .ink { height: 5px; border-radius: 3px; background: repeating-linear-gradient(-45deg, var(--coral) 0 6px, #fff 6px 12px); box-shadow: 0 0 0 1.5px var(--edge); }
+/* сугроб с ёлочками над подвалом */
+.foot { position: relative; border-top: 0 !important; margin-top: 70px; padding-top: 40px; }
+.foot::before {
+  content: ''; position: absolute; left: 0; right: 0; top: -58px; height: 60px; pointer-events: none;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='60' viewBox='0 0 300 60'><g stroke='%23141414' stroke-width='2.5' stroke-linejoin='round'><path d='M58 44 L70 18 L82 44 Z M62 34 L70 10 L78 34 Z' fill='%232fa36b'/><path d='M196 46 L206 26 L216 46 Z M199 38 L206 18 L213 38 Z' fill='%232fa36b'/></g><path d='M0 40 C30 30 50 30 80 38 C110 46 130 30 160 32 C190 34 210 44 240 40 C265 37 280 34 300 40 V60 H0 Z' fill='%23fffdf7'/><path d='M0 40 C30 30 50 30 80 38 C110 46 130 30 160 32 C190 34 210 44 240 40 C265 37 280 34 300 40' fill='none' stroke='%23141414' stroke-width='2.5'/></svg>") repeat-x 0 0 / 300px 60px;
+}
+.foot .wrap { padding-bottom: 6px; }
+[data-theme="dark"] .foot::before { filter: brightness(0.92); }
+@media (prefers-reduced-motion: reduce) { .gcard::before, .logo-ico::after { transition: none; } }
+/* подвал — продолжение сугроба */
+.foot { background: #fffdf7; }
+[data-theme="dark"] .foot { background: #1a2539; }
+[data-theme="dark"] .foot::before {
+  filter: none;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='60' viewBox='0 0 300 60'><g stroke='%2305080f' stroke-width='2.5' stroke-linejoin='round'><path d='M58 44 L70 18 L82 44 Z M62 34 L70 10 L78 34 Z' fill='%233db876'/><path d='M196 46 L206 26 L216 46 Z M199 38 L206 18 L213 38 Z' fill='%233db876'/></g><path d='M0 40 C30 30 50 30 80 38 C110 46 130 30 160 32 C190 34 210 44 240 40 C265 37 280 34 300 40 V60 H0 Z' fill='%231a2539'/><path d='M0 40 C30 30 50 30 80 38 C110 46 130 30 160 32 C190 34 210 44 240 40 C265 37 280 34 300 40' fill='none' stroke='%233a4a66' stroke-width='2.5'/></svg>");
+}
+.foot::before { top: -59px; }
+.slide-foot { white-space: normal; }
+.gcard .slide-foot span:first-child { min-width: 0; }
+/* подчёркивание активной вкладки — без скрипта */
+.tabs .ink { display: none; }
+.tab { position: relative; }
+.tab.on::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: -1px; height: 5px; border-radius: 3px; background: repeating-linear-gradient(-45deg, var(--coral) 0 6px, #fff 6px 12px); box-shadow: 0 0 0 1.5px var(--edge); animation: tabIn 0.35s var(--spring) both; }
+@keyframes tabIn { from { transform: scaleX(0.3); opacity: 0; } to { transform: none; opacity: 1; } }
+[data-theme="dark"] .tab.on::after { box-shadow: 0 0 0 1.5px #05080f; }

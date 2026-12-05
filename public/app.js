@@ -24,7 +24,7 @@
   const locale = () => ({ ru: 'ru-RU', kk: 'kk-KZ', en: 'en-GB' }[S.lang]);
   const fmtDate = (ms, withTime = false) => new Intl.DateTimeFormat(locale(), withTime
     ? { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }
-    : { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(ms));
+    : { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(ms)).replace(/ (\d{4}) г\.$/, '\u00a0$1\u00a0г.');
   const fmtTime = (ms) => new Intl.DateTimeFormat(locale(), { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' }).format(new Date(ms));
   const money = (n, cur) => `${new Intl.NumberFormat(locale()).format(n)} ${esc(cur)}`;
   function until(ms) {
