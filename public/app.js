@@ -591,7 +591,7 @@
           <h2 class="section mt-s">${t('ny_until')}</h2>
           <div class="clock" id="nyClock"></div>
         </div>
-        ${treeSVG('ny-tree')}
+        <img class="ny-peng" src="/media/penguins.png" alt="" width="495" height="586" decoding="async">
       </section>
       ${tgNeeded() ? `<div class="tg-cta rise d1">${TG_ICON}<span>${t('tg_cta')}</span><button class="btn sm" type="button" id="tgCta">${t('tg_link')}</button></div>` : ''}
       <div class="between rise mt" style="margin-top:44px">

@@ -1767,3 +1767,79 @@ html[lang="kk"] .display, html[lang="kk"] h2.section, html[lang="kk"] .t-num .bi
 .xl-text { font-size: clamp(17px, 2.6vw, 22px); }
 .demo-bar .wrap { padding-top: 6px; padding-bottom: 6px; padding-left: max(24px, env(safe-area-inset-left, 0px), 3vw); padding-right: max(24px, env(safe-area-inset-right, 0px), 3vw); }
 @media (max-width: 560px) { .demo-bar .wrap { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); } }
+
+/* ===== v16: пингвины в карточке «До Нового года» ===== */
+.ny { position: relative; overflow: visible; }
+.ny-peng { width: clamp(170px, 19vw, 250px); height: auto; margin: -36px 6px -46px 0; align-self: end; filter: drop-shadow(5px 5px 0 rgba(20, 20, 20, 0.22)); transform-origin: 50% 100%; transition: transform 0.5s var(--spring); }
+.ny:hover .ny-peng { transform: rotate(-3deg) scale(1.04); }
+@keyframes pengIn { from { transform: translateY(24px) scale(0.92); opacity: 0; } to { transform: none; opacity: 1; } }
+.ny-peng { animation: pengIn 0.7s var(--spring) both 0.1s; }
+@media (max-width: 720px) {
+  .ny { grid-template-columns: 1fr; }
+  .ny-peng { width: 180px; margin: 0 auto -38px; justify-self: center; }
+}
+@media (prefers-reduced-motion: reduce) { .ny-peng { animation: none; } }
+
+/* ===== v16: тёмная тема — «новогодняя ночь» вместо чёрного с кремовыми рамками ===== */
+:root[data-theme="dark"] {
+  --page: #0a0f1a;
+  --paper: #0d1421;
+  --paper-2: #151f31;
+  --text: #edf2fa;
+  --frame: #2b3a55;
+  --edge: #2b3a55;
+  --cream: #edf2fa;
+  --cream-dim: rgba(237, 242, 250, 0.74);
+  --cream-faint: rgba(237, 242, 250, 0.5);
+  --line: rgba(237, 242, 250, 0.22);
+  --line-soft: rgba(237, 242, 250, 0.1);
+  --btn-bg: #edf2fa;
+  --btn-fg: #0d1421;
+  --field: #101a2a;
+  --soft-1: #2a2414; --soft-2: #142338; --soft-3: #2e1a20; --soft-4: #132a22;
+  --coral: #ef5f66; --mus: #f3c35a; --sky: #58b3e6; --org: #f2904e; --grn: #3db876;
+  --pop: 4px 4px 0 rgba(0, 0, 0, 0.55);
+  --pop-lg: 6px 6px 0 rgba(0, 0, 0, 0.55);
+}
+[data-theme="dark"] body {
+  background-color: var(--paper);
+  background-image:
+    radial-gradient(1.4px 1.4px at 12% 18%, rgba(255, 255, 255, 0.5), transparent 60%),
+    radial-gradient(1.2px 1.2px at 68% 8%, rgba(255, 255, 255, 0.4), transparent 60%),
+    radial-gradient(1.6px 1.6px at 85% 42%, rgba(255, 255, 255, 0.35), transparent 60%),
+    radial-gradient(1.2px 1.2px at 32% 64%, rgba(255, 255, 255, 0.3), transparent 60%),
+    radial-gradient(1.4px 1.4px at 54% 88%, rgba(255, 255, 255, 0.3), transparent 60%),
+    radial-gradient(900px 500px at 80% -10%, rgba(88, 179, 230, 0.12), transparent 70%);
+  background-size: 520px 520px, 520px 520px, 520px 520px, 520px 520px, 520px 520px, 100% 100%;
+  background-attachment: fixed;
+}
+[data-theme="dark"] .shell, [data-theme="dark"] .topbar, [data-theme="dark"] .foot { background: transparent; }
+[data-theme="dark"] .topbar { background: rgba(13, 20, 33, 0.85); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 2px solid var(--frame); }
+[data-theme="dark"] .foot { border-top: 2px solid var(--frame); }
+/* цветные плитки — тёмный контур и мягкая тень, без кремовой обводки */
+[data-theme="dark"] .tile, [data-theme="dark"] .slide.forest, [data-theme="dark"] .slide.wine { border-color: #05080f; box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.6); }
+[data-theme="dark"] .slide.ink { border: 2px solid var(--frame); box-shadow: var(--pop-lg); }
+[data-theme="dark"] .gcard::after { border-bottom-color: #05080f; }
+[data-theme="dark"] .ico { box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.55); }
+[data-theme="dark"] .btn { box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.55); }
+[data-theme="dark"] .btn.ghost { border-color: var(--frame); box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.55); }
+[data-theme="dark"] .lang, [data-theme="dark"] .iconbtn { border: 2px solid var(--frame); }
+[data-theme="dark"] .lang button.on { background: var(--mus); color: #141414; }
+[data-theme="dark"] .demo-bar { background: var(--paper-2); border-bottom: 2px solid var(--frame); }
+[data-theme="dark"] .demo-bar .wrap { color: var(--text); }
+[data-theme="dark"] .demo-bar .btn { background: var(--mus); color: #141414; border-color: #05080f; }
+[data-theme="dark"] .input, [data-theme="dark"] select.input, [data-theme="dark"] textarea.input { border: 2px solid var(--frame); }
+[data-theme="dark"] .input:focus { border-color: var(--sky); box-shadow: 0 0 0 4px rgba(88, 179, 230, 0.25); }
+[data-theme="dark"] .ny-peng { filter: drop-shadow(5px 5px 0 rgba(0, 0, 0, 0.35)); }
+[data-theme="dark"] .gcard.add { border-color: rgba(237, 242, 250, 0.25); }
+[data-theme="dark"] .gcard.add:hover { background: var(--soft-1) !important; border-color: var(--mus); }
+[data-theme="dark"] .drawer { border: 2px solid var(--frame); box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.55); }
+[data-theme="dark"] .dr-head { border-bottom: 2px solid var(--frame); }
+[data-theme="dark"] .note:hover { background: var(--paper); border-color: var(--frame); }
+[data-theme="dark"] .av-wrap .avatar { border-color: #05080f; box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.55); }
+[data-theme="dark"] .chip:not(.tile .chip) { border-color: var(--frame); }
+[data-theme="dark"] .xl-ov { background: var(--paper); }
+[data-theme="dark"] .xl-garland { color: #edf2fa; }
+[data-theme="dark"] .demo-bar { --text: #edf2fa; --paper-2: #151f31; color: #edf2fa; background: #151f31; }
+[data-theme="dark"] .demo-bar .wrap { color: #edf2fa; }
+.ny-peng { width: clamp(190px, 21vw, 290px); }
