@@ -1921,3 +1921,9 @@ canvas#snow { display: block !important; z-index: 0; }
 html.scrolled .tb-lights { opacity: 0; transform: translateY(-14px); }
 .demo-bar { position: sticky; overflow: visible; }
 .demo-bar .tb-lights { z-index: 18; }
+/* конверт: ярлык, аватар, имя — столбиком по центру */
+.env-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+.env-card .eyebrow { align-self: center; }
+.env-card .avatar { flex: none; border: 3px solid #141414; }
+.env-name { margin: 0; line-height: 1.05; }
+@media (max-width: 560px) { .env-card { padding: 14px; gap: 6px; } .env-card .avatar.lg { width: 60px; height: 60px; font-size: 26px; } }
