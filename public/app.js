@@ -480,6 +480,60 @@
     ['f5', '<rect x="2" y="4.5" width="20" height="15" rx="2.5"/><path class="cut" d="M3.5 6.5 12 12.8l8.5-6.3"/>'],
     ['f6', '<circle cx="12" cy="12" r="10"/><path class="cut" d="M2.5 12h19M12 2.2c2.8 2.8 2.8 16.8 0 19.6M12 2.2c-2.8 2.8-2.8 16.8 0 19.6"/>'],
   ];
+  // ---------- иллюстрации в стиле видео с подарком: толстый контур, плоские цвета, лёгкая анимация ----------
+  const K = 'stroke="#141414" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"';
+  const spark = (x, y, s, c, d) => `<g class="a-spark" style="--d:${d}s"><path d="M${x} ${y - s}l${s * 0.35} ${s * 0.65} ${s * 0.65} ${s * 0.35} -${s * 0.65} ${s * 0.35} -${s * 0.35} ${s * 0.65} -${s * 0.35} -${s * 0.65} -${s * 0.65} -${s * 0.35} ${s * 0.65} -${s * 0.35}z" fill="${c}" stroke="#141414" stroke-width="3" stroke-linejoin="round"/></g>`;
+  const ART_LETTER = `<svg class="art" viewBox="0 0 320 300" aria-hidden="true">
+    <circle cx="160" cy="160" r="128" fill="#d5e3f9"/>
+    <g class="a-bob">
+      <path d="M62 140 L160 70 L258 140 Z" fill="#7f58d6" ${K}/>
+      <rect x="62" y="138" width="196" height="122" rx="12" fill="#7f58d6" ${K}/>
+      <g class="a-letter">
+        <rect x="94" y="78" width="132" height="140" rx="8" fill="#fffaf0" ${K}/>
+        <path d="M114 104H206M114 124H190M114 144H200" ${K} stroke-width="3.5"/>
+        <path class="a-heart" d="M160 198C140 184 131 173 135 164C139 155 152 155 160 166C168 155 181 155 185 164C189 173 180 184 160 198Z" fill="#f584a0" ${K} stroke-width="3.5"/>
+      </g>
+      <path d="M62 148L160 214L258 148V248A12 12 0 0 1 246 260H74A12 12 0 0 1 62 248Z" fill="#9a6ee6" ${K}/>
+      <path d="M66 255L134 198M254 255L186 198" ${K}/>
+      <circle cx="160" cy="224" r="20" fill="#c6f432" ${K}/>
+      <path d="M160 213l3.2 6.6 7.2 1-5.2 5 1.3 7.2-6.5-3.4-6.5 3.4 1.3-7.2-5.2-5 7.2-1z" fill="#141414"/>
+    </g>
+    ${spark(48, 96, 18, '#f3c35a', 0)}${spark(276, 74, 13, '#c6f432', -0.8)}${spark(284, 214, 11, '#f584a0', -1.6)}
+  </svg>`;
+  const flakes = [[92, 0, 4.2], [118, -1.4, 3.6], [140, -2.6, 4.6], [166, -0.7, 3.9], [190, -3.1, 4.4], [214, -1.9, 3.7], [236, -0.3, 4.8], [104, -3.5, 5], [178, -2.2, 4.1], [226, -4, 3.5], [130, -4.4, 4.3], [200, -0.9, 5.2]]
+    .map(([x, d, tt]) => `<circle class="flake" cx="${x}" cy="${120 + (x % 30)}" r="4" fill="#fff" stroke="#141414" stroke-width="1.6" style="--d:${d}s;--t:${tt}s"/>`).join('');
+  const ART_GLOBE = `<svg class="art" viewBox="0 0 320 300" aria-hidden="true">
+    <circle cx="160" cy="158" r="128" fill="#fde2c4"/>
+    <defs><clipPath id="artGlobeClip"><circle cx="160" cy="128" r="88"/></clipPath></defs>
+    <g class="a-tilt">
+      <circle cx="160" cy="128" r="92" fill="#e3f1fc" ${K}/>
+      <g clip-path="url(#artGlobeClip)">
+        <path d="M60 192Q160 162 260 192V250H60Z" fill="#ffffff" ${K}/>
+        <rect x="128" y="168" width="12" height="18" fill="#8a5a2b" ${K} stroke-width="3"/>
+        <path d="M108 172L134 126L160 172Z" fill="#2fa36b" ${K}/>
+        <path d="M114 148L134 104L154 148Z" fill="#2fa36b" ${K}/>
+        <rect x="170" y="150" width="46" height="34" rx="4" fill="#9a6ee6" ${K}/>
+        <rect x="188" y="150" width="10" height="34" fill="#c6f432" ${K} stroke-width="3"/>
+        <path d="M193 150C182 136 172 142 180 150ZM193 150C204 136 214 142 206 150Z" fill="#f584a0" ${K} stroke-width="3"/>
+        ${flakes}
+      </g>
+      <path d="M100 86A72 72 0 0 1 146 56" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
+      <path d="M92 206H228L246 266A8 8 0 0 1 238 276H82A8 8 0 0 1 74 266Z" fill="#f584a0" ${K}/>
+      <path d="M86 228H234L239 246H81Z" fill="#c6f432" ${K}/>
+    </g>
+    ${spark(44, 70, 14, '#f3c35a', -0.4)}${spark(282, 120, 16, '#9a6ee6', -1.2)}
+  </svg>`;
+  const slip = (x, y, r, c, d) => `<g class="a-slip" style="--d:${d}s"><g transform="rotate(${r} ${x + 20} ${y + 28})"><rect x="${x}" y="${y}" width="40" height="56" rx="4" fill="${c}" ${K} stroke-width="3.5"/><path d="M${x + 9} ${y + 16}h22M${x + 9} ${y + 28}h16" ${K} stroke-width="3"/></g></g>`;
+  const ART_HAT = `<svg class="art" viewBox="0 0 260 240" aria-hidden="true">
+    <circle cx="130" cy="130" r="104" fill="#fde2c4"/>
+    ${slip(72, 60, -16, '#fffaf0', 0)}${slip(110, 46, 4, '#c6f432', -0.5)}${slip(148, 60, 18, '#f584a0', -1)}
+    <path d="M46 118Q52 216 130 220Q208 216 214 118Z" fill="#e8413c" ${K}/>
+    <path d="M186 132Q192 200 150 214Q204 208 208 132Z" fill="#141414"/>
+    <rect x="34" y="100" width="192" height="36" rx="18" fill="#fffaf0" ${K}/>
+    <path d="M70 112q6 6 0 12M110 110q6 7 0 14M150 110q6 7 0 14M190 112q6 6 0 12" fill="none" ${K} stroke-width="3"/>
+    ${spark(36, 64, 13, '#f3c35a', -0.3)}${spark(226, 52, 15, '#9a6ee6', -1.1)}
+  </svg>`;
+
   function viewLanding(notice) {
     app.innerHTML = `
       <section class="bento">
@@ -569,9 +623,7 @@
       </section>
 
       <section id="auth" class="auth-grid" style="margin-top:60px">
-        <div class="auth-art rise">
-          
-        </div>
+        <div class="auth-side l">${ART_LETTER}</div>
         <div class="slide wine auth">
           
           <div class="frame" style="margin-top:18px">
@@ -588,6 +640,7 @@
             </form>
           </div>
         </div>
+        <div class="auth-side r">${ART_GLOBE}</div>
       </section>`;
     let mode = 'register';
     const setMode = (m) => {
@@ -844,7 +897,7 @@
               <div class="bignum mt-s">${until(g.exchange_at)}</div>
             </div>` : `
             <div class="slide ink rise d1">
-              
+              <div class="draw-art">${ART_HAT}</div>
               <div class="slide-head"><h3>${t('draw')}</h3></div>
               <div class="eyebrow">${t('auto_draw_in')}</div>
               <div class="bignum mt-s" style="font-size:46px">${until(g.draw_at)}</div>

@@ -2039,3 +2039,42 @@ button.chip { color: var(--text); background: var(--paper-2); }
 .howto .n { opacity: 1; color: #b0261e; }
 [data-theme="dark"] .howto .n { color: #ff8a92; }
 .msg time { opacity: 0.8; }
+
+/* ===== v21: анимированные иллюстрации (конверт, снежный шар, шапка Санты) ===== */
+.art { display: block; width: 100%; height: auto; overflow: visible; }
+.art * { transform-box: fill-box; }
+.art .a-bob { transform-origin: center; animation: artBob 4s ease-in-out infinite; }
+.art .a-letter { animation: artLetter 3.2s ease-in-out infinite; }
+.art .a-heart { transform-origin: center; animation: artBeat 1.6s ease-in-out infinite; }
+.art .a-spark { transform-origin: center; animation: artTwinkle 2.4s ease-in-out infinite; animation-delay: var(--d, 0s); }
+.art .a-tilt { transform-origin: 50% 100%; animation: artTilt 5s ease-in-out infinite; }
+.art .flake { animation: artSnow var(--t, 4s) linear infinite; animation-delay: var(--d, 0s); }
+.art .a-slip { animation: artSlip 2.6s ease-in-out infinite; animation-delay: var(--d, 0s); }
+@keyframes artBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes artLetter { 0%, 100% { transform: translateY(16px); } 50% { transform: translateY(-12px); } }
+@keyframes artBeat { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.14); } }
+@keyframes artTwinkle { 0%, 100% { transform: scale(0.6) rotate(0deg); opacity: 0.55; } 50% { transform: scale(1.1) rotate(20deg); opacity: 1; } }
+@keyframes artTilt { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+@keyframes artSnow { from { transform: translateY(-120px); } to { transform: translateY(130px); } }
+@keyframes artSlip { 0%, 60%, 100% { transform: translateY(0) rotate(0deg); } 25% { transform: translateY(-28px) rotate(-6deg); } 40% { transform: translateY(-4px) rotate(3deg); } }
+@media (prefers-reduced-motion: reduce) { .art * { animation: none !important; } }
+
+/* регистрация: иллюстрации по бокам формы */
+.auth-grid { grid-template-columns: 1fr minmax(0, 560px) 1fr; justify-content: stretch; gap: 32px; }
+.auth-side { width: 100%; max-width: 300px; }
+.auth-side.l { justify-self: end; }
+.auth-side.r { justify-self: start; }
+@media (max-width: 1100px) {
+  .auth-grid { grid-template-columns: minmax(0, 560px); justify-content: center; }
+  .auth-side { display: none; }
+}
+
+/* жеребьёвка в группе: шапка с бумажками */
+.draw-art { float: right; width: 124px; margin: -6px -4px 8px 12px; }
+
+/* подсказки в полях: от цвета текста поля, чтобы читались на любом фоне */
+.input::placeholder { color: color-mix(in srgb, currentColor 62%, transparent) !important; opacity: 1; }
+
+/* неактивная кнопка: пунктир в цвет текста — видна в обеих темах */
+.btn[disabled], .btn.gold[disabled] { background: transparent; color: rgba(20, 20, 20, 0.66); border: 2px dashed rgba(20, 20, 20, 0.4); box-shadow: none; opacity: 1; }
+[data-theme="dark"] .btn[disabled], [data-theme="dark"] .btn.gold[disabled] { color: rgba(237, 242, 250, 0.74); border-color: rgba(237, 242, 250, 0.4); }
