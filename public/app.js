@@ -269,20 +269,33 @@
     renderChrome();
   }
 
+  // привязка Telegram — из профиля, кабинета и колокольчика
+  const TG_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4L3 11l6 2 2 6 3-4 5 4z"/><path d="M9 13l12-9"/></svg>';
+  const tgNeeded = () => Boolean(S.me?.telegram?.available && !S.me.telegram.linked);
+  async function connectTelegram() {
+    const w = window.open('', '_blank');
+    try {
+      const { url } = await api('POST', '/api/me/telegram-link');
+      if (w) w.location.href = url; else location.href = url;
+      toast(t('tg_after'));
+    } catch (err) { if (w) w.close(); fail(err); }
+  }
+
   // уведомления
   $('#bell').addEventListener('click', async (e) => {
     e.stopPropagation();
     const d = $('#drawer');
     if (!d.classList.contains('hidden')) { d.classList.add('hidden'); return; }
     const list = await api('GET', '/api/notifications').catch(() => []);
-    d.innerHTML = list.length
+    d.innerHTML = (tgNeeded() ? `<button class="note tg-note" data-tg>${TG_ICON}<span>${t('tg_link')}</span></button>` : '') + (list.length
       ? list.map((n) => `<div class="note ${n.read ? '' : 'unread'}" data-g="${n.groupId || ''}">${esc(n.text)}<time>${fmtTime(n.at)}</time></div>`).join('')
-      : `<div class="note faint">${t('no_notifications')}</div>`;
+      : `<div class="note faint">${t('no_notifications')}</div>`);
     d.classList.remove('hidden');
     await api('POST', '/api/notifications/read').catch(() => {});
     if (S.me) { S.me.unread = 0; renderChrome(); }
   });
   $('#drawer').addEventListener('click', (e) => {
+    if (e.target.closest('[data-tg]')) { $('#drawer').classList.add('hidden'); connectTelegram(); return; }
     const n = e.target.closest('.note'); if (!n) return;
     $('#drawer').classList.add('hidden');
     if (n.dataset.g) location.hash = `#/g/${n.dataset.g}`;
@@ -474,6 +487,7 @@
         </div>
         ${treeSVG('ny-tree')}
       </section>
+      ${tgNeeded() ? `<div class="tg-cta rise d1">${TG_ICON}<span>${t('tg_cta')}</span><button class="btn sm" type="button" id="tgCta">${t('tg_link')}</button></div>` : ''}
       <div class="between rise mt" style="margin-top:44px">
         <div><div class="eyebrow">${t('groups_eyebrow')}</div><h2 class="section mt-s">${t('my_groups')}</h2></div>
         <form class="flex" id="codeForm"><input class="input" name="code" placeholder="${t('invite_code_ph')}" style="width:190px;text-transform:uppercase" maxlength="12"><button class="btn ghost sm" type="submit">${t('join')}</button></form>
@@ -489,6 +503,7 @@
           </a>`).join('')}
         <a class="slide gcard add rise" href="#/new"><div>${star()}<h3>${t('create_group')}</h3><p class="muted small">${t('create_group_d')}</p></div></a>
       </div>`;
+    $('#tgCta')?.addEventListener('click', connectTelegram);
     const tickNY = () => {
       const el = $('#nyClock'); if (!el) return;
       const d = Math.max(0, ny - Date.now());
@@ -1174,7 +1189,7 @@
             <div class="slide-head"><h3>${t('notifications')}</h3></div>
             <p class="muted small">${t('notif_d')}</p>
             ${me.telegram.available
-              ? (me.telegram.linked ? `<span class="pill ok">✓ ${t('tg_linked')}</span>` : `<button class="btn ghost" id="tgBtn">${t('tg_link')}</button>`)
+              ? (me.telegram.linked ? `<span class="pill ok">✓ ${t('tg_linked')}</span>` : `<button class="btn" id="tgBtn">${TG_ICON}${t('tg_link')}</button>`)
               : `<p class="faint small">${t('tg_unavailable')}</p>`}
           </div>
           <div class="slide ink rise d2">
@@ -1202,9 +1217,7 @@
       e.preventDefault();
       try { await api('PATCH', '/api/me', { name: e.target.name.value, ...sel }); await refreshMe(); toast(t('saved')); viewProfile(); } catch (err) { fail(err); }
     });
-    $('#tgBtn')?.addEventListener('click', async () => {
-      try { const { url } = await api('POST', '/api/me/telegram-link'); window.open(url, '_blank', 'noopener'); } catch (err) { fail(err); }
-    });
+    $('#tgBtn')?.addEventListener('click', connectTelegram);
     $('#logoutBtn').addEventListener('click', async () => {
       await api('POST', '/api/auth/logout').catch(() => {});
       S.me = null; renderChrome(); location.hash = '#/'; render();

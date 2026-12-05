@@ -905,3 +905,13 @@ input[type="date"].input::-webkit-calendar-picker-indicator { opacity: 0.6; curs
   .feat:nth-child(2n) { border-left: 0; }
   .feat { padding: 22px 4px; }
 }
+
+/* ===== v8: заметная привязка Telegram ===== */
+.tg-cta { display: flex; align-items: center; gap: 14px; margin-top: 18px; padding: 14px 18px; border-radius: 14px; border: 1px solid rgba(110, 170, 230, 0.35); background: linear-gradient(90deg, rgba(42, 120, 190, 0.18), rgba(42, 120, 190, 0.05)); font-size: 14.5px; }
+.tg-cta svg { width: 26px; height: 26px; color: #8ec5f2; flex: none; }
+.tg-cta span { flex: 1; }
+.tg-cta .btn { flex: none; }
+.btn svg { width: 16px; height: 16px; flex: none; }
+.tg-note { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; cursor: pointer; font: 600 14px var(--sans); color: #8ec5f2; background: rgba(42, 120, 190, 0.12); border: 0; border-bottom: 1px solid var(--line-soft); }
+.tg-note svg { width: 18px; height: 18px; flex: none; }
+@media (max-width: 560px) { .tg-cta { flex-wrap: wrap; } .tg-cta .btn { width: 100%; } }
