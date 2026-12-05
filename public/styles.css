@@ -1162,3 +1162,52 @@ select.input { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http:/
 .slide.forest .pill, .slide.wine .pill { background: rgba(255, 255, 255, 0.12); }
 .tag .wish .n, .wish .n { color: var(--red); font-family: var(--serif); font-weight: 800; }
 .tag .pill.want, .pill.want { color: var(--red-dark); border-color: var(--red); }
+
+/* ===== v10: ровно и аккуратно ===== */
+/* заголовок без обводки — она ломала казахские буквы */
+.hero-title .display { -webkit-text-stroke: 0; text-shadow: 4px 4px 0 var(--edge); }
+
+/* превью: ровная сетка без наклонов */
+.pv-stage { position: static; min-height: 0; display: grid; grid-template-columns: 1.05fr 1fr; gap: 20px; align-items: start; }
+.pv-card { position: static; transform: none !important; width: auto; left: auto; right: auto; top: auto; bottom: auto; }
+.pv-tag { grid-row: span 2; }
+.pv-chat { align-self: start; }
+.pv-prog { align-self: start; }
+.pv-chat .msg { max-width: 100%; }
+
+/* шаги и возможности — одинаковые карточки одной высоты */
+.howto ol { border-top: 0; gap: 18px; align-items: stretch; margin-top: 26px; }
+.howto ol > li, .howto ol > li:nth-child(n) {
+  padding: 22px; border: 2px solid var(--edge); border-radius: 16px; background: var(--paper-2); box-shadow: var(--pop);
+  align-content: start;
+}
+.feat-grid { border-top: 0; gap: 18px; align-items: stretch; }
+.feat-grid > .feat, .feat-grid > .feat:nth-child(n) {
+  padding: 24px; border: 2px solid var(--edge); border-radius: 16px; background: var(--paper-2); box-shadow: var(--pop);
+}
+.feat h3 { margin-top: 14px; }
+
+@media (max-width: 900px) {
+  .pv-stage { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 560px) {
+  .pv-stage { grid-template-columns: 1fr; }
+  .pv-tag { grid-row: auto; }
+  .howto ol > li, .howto ol > li:nth-child(n) { padding: 18px; }
+}
+.pv-stage { align-items: stretch; }
+.pv-prog { align-self: end; }
+@media (max-width: 560px) { .pv-prog { align-self: start; } }
+
+/* телефон: ничего не вылезает за край и не наезжает */
+.grid.two > *, .grid.cards > *, .stack > * { min-width: 0; }
+@media (max-width: 900px) { .grid.two { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) {
+  .garland, .bauble { display: none; }
+  .person { flex-wrap: wrap; row-gap: 6px; }
+  .person .pill { font-size: 12px; padding: 3px 9px; }
+  .demo-bar .wrap { font-size: 12.5px; }
+  .demo-bar .btn { padding: 8px 12px; font-size: 12.5px; }
+  .gmeta span { font-size: 13px; padding: 6px 11px; }
+}
+@media (max-width: 560px) { .person .name { min-width: 90px; } }

@@ -729,7 +729,7 @@ function createApp(db, notifier, opts = {}) {
   app.use('/fonts/rubik', express.static(path.join(fonts, 'rubik'), { maxAge: '30d' }));
   app.use('/fonts/caveat', express.static(path.join(fonts, 'caveat'), { maxAge: '30d' }));
   app.get('/vendor/qrcode.js', (req, res) => res.sendFile(path.join(__dirname, '..', 'node_modules', 'qrcode-generator', 'dist', 'qrcode.js')));
-  app.use(express.static(pub, { index: 'index.html', maxAge: '1h' }));
+  app.use(express.static(pub, { index: 'index.html', maxAge: 0 })); // всегда сверяться с сервером — после деплоя у всех сразу новая версия
   app.get('*', (req, res) => res.sendFile(path.join(pub, 'index.html')));
 
   // eslint-disable-next-line no-unused-vars
