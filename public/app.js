@@ -1481,7 +1481,18 @@
   }
 
   // каждая смена экрана — мягкое появление
+  // инициалы на аватаре: тёмные на светлом цвете, белые на тёмном — чтобы всегда читались
+  function fixAvatarText(root = document) {
+    $$('.avatar', root).forEach((a) => {
+      const m = getComputedStyle(a).backgroundColor.match(/[\d.]+/g);
+      if (!m || (m[3] !== undefined && Number(m[3]) < 0.5) || a.classList.contains('mystery')) return;
+      const [r, g, b] = m.slice(0, 3).map(Number).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+      const L = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      a.style.color = (1.05 / (L + 0.05)) >= ((L + 0.05) / 0.057) ? '#ffffff' : '#141414';
+    });
+  }
   new MutationObserver((muts) => {
+    fixAvatarText(document);
     for (const m of muts) {
       for (const n of m.addedNodes) if (n.nodeType === 1) animateIn(n);
     }

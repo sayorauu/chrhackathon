@@ -1988,3 +1988,54 @@ form.flex .btn, .flex:has(> .input) > .btn, .between form .btn { min-height: 0; 
 .tab.on::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: -1px; height: 5px; border-radius: 3px; background: repeating-linear-gradient(-45deg, var(--coral) 0 6px, #fff 6px 12px); box-shadow: 0 0 0 1.5px var(--edge); animation: tabIn 0.35s var(--spring) both; }
 @keyframes tabIn { from { transform: scaleX(0.3); opacity: 0; } to { transform: none; opacity: 1; } }
 [data-theme="dark"] .tab.on::after { box-shadow: 0 0 0 1.5px #05080f; }
+
+/* ===== v20: контраст текста (WCAG: 4.5 для мелкого, 3 для крупного) ===== */
+:root { --cream-faint: rgba(20, 20, 20, 0.66); }
+:root[data-theme="dark"] { --cream-faint: rgba(237, 242, 250, 0.68); --cream-dim: rgba(237, 242, 250, 0.8); --danger: #ff7d74; }
+.faint { color: var(--cream-faint); }
+
+/* вкладки группы: в тёмной теме были тёмным по тёмному */
+.tab { color: var(--cream-dim); }
+.tab:hover, .tab.on { color: var(--text); }
+
+/* цветные карточки: подписи темнее */
+.slide.forest, .slide.wine, .tile { --cream-faint: rgba(20, 20, 20, 0.78); --cream-dim: rgba(20, 20, 20, 0.84); }
+.slide.forest .muted, .slide.wine .muted, .tile .muted { color: rgba(20, 20, 20, 0.86); }
+.slide.forest .faint, .slide.wine .faint, .tile .faint { color: rgba(20, 20, 20, 0.78); }
+
+/* жёлтые плашки и ярлыки — всегда тёмный текст */
+.pill.gold, .chip, .eyebrow, .tag .eyebrow, .pv-eyebrow, .badge, .dr-count { color: #141414; }
+.badge { background: var(--coral); }
+
+/* бирка получателя и превью-бирка: в тёмной теме — светлая бумага с тёмным текстом */
+[data-theme="dark"] .tag, [data-theme="dark"] .pv-tag {
+  background: #fffaf0; color: #141414;
+  --text: #141414; --cream: #141414; --cream-dim: rgba(20, 20, 20, 0.74); --cream-faint: rgba(20, 20, 20, 0.66);
+  --paper-2: #fffaf0; --line-soft: rgba(20, 20, 20, 0.14); --line: rgba(20, 20, 20, 0.3); --frame: #141414;
+}
+[data-theme="dark"] .tag .muted, [data-theme="dark"] .pv-tag .muted { color: rgba(20, 20, 20, 0.74); }
+[data-theme="dark"] .pv-chat .msg.me, [data-theme="dark"] .msg.me { color: #141414; }
+[data-theme="dark"] .pill.want { color: #ff9aa1; border-color: #ff9aa1; }
+[data-theme="dark"] .tag .pill.want { color: #b0261e; border-color: #b0261e; }
+
+/* опасные действия в тёмной теме — светлее красный */
+[data-theme="dark"] .btn.danger { color: #ff7d74; border-color: #ff7d74; box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.55); }
+[data-theme="dark"] summary { color: #ff7d74 !important; }
+
+/* форма регистрации на коралловой карточке */
+.slide.wine.auth .faint { color: rgba(20, 20, 20, 0.8); }
+
+/* быстрые ответы в чате — кнопки, а не жёлтые ярлыки */
+button.chip { color: var(--text); background: var(--paper-2); }
+[data-theme="dark"] button.chip { border-color: var(--frame); }
+.tag .pill.gold, .pill.gold { color: #141414 !important; background: var(--mus); }
+.avatar.mystery { color: #141414 !important; background: rgba(255, 255, 255, 0.6); }
+
+/* превью-бирка на главной и подпись под регистрацией */
+.pv-wl i { color: #b0261e; }
+.pv-wl em { color: #8a5a00; }
+.pv-foot { color: rgba(20, 20, 20, 0.74); }
+.slide.wine.auth p.faint, .slide.wine .faint.small { color: #2a1416 !important; opacity: 0.9; }
+.howto .n { opacity: 1; color: #b0261e; }
+[data-theme="dark"] .howto .n { color: #ff8a92; }
+.msg time { opacity: 0.8; }
