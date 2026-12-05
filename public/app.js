@@ -109,8 +109,8 @@
         const dx = f.x - mx, dy = f.y - my, dist = Math.hypot(dx, dy), R = 140 * devicePixelRatio;
         if (dist < R) { const k = (1 - dist / R) * 6; f.x += (dx / dist) * k; f.y += (dy / dist) * k * 0.6; }
         if (f.y > H + 10) { f.y = -10; f.x = Math.random() * W; }
-        ctx.globalAlpha = 0.35;
-        ctx.strokeStyle = ctx.fillStyle = '#f3eadb';
+        ctx.globalAlpha = 0.55;
+        ctx.strokeStyle = ctx.fillStyle = '#a9c6de';
         if (f.star) {
           const r = f.r * 2.6; ctx.lineWidth = f.r * 0.6; ctx.beginPath();
           for (let k = 0; k < 4; k++) { const a = k * Math.PI / 4 + f.d * 0.2; ctx.moveTo(f.x - Math.cos(a) * r, f.y - Math.sin(a) * r); ctx.lineTo(f.x + Math.cos(a) * r, f.y + Math.sin(a) * r); }
@@ -144,6 +144,51 @@
       ${balls.map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="4.2" fill="${c}" stroke="none"/>`).join('')}
     </svg>`;
   }
+
+  // ---------- иллюстрации в стиле открытки ----------
+  const C = { e: '#2a1d16', r: '#d7352b', g: '#1f6b47', m: '#f2b634', w: '#fff8ec', b: '#8a5a3b' };
+  // флажки-гирлянда поперёк страницы
+  function bunting(cls = '') {
+    const cols = [C.r, C.g, C.m, C.w], pts = [];
+    let flags = '';
+    for (let i = 0, x = 20; x <= 1180; i++, x += 52) {
+      const y = 10 + 26 * Math.sin(Math.PI * ((x % 600) / 600));
+      pts.push(`${x},${y.toFixed(1)}`);
+      flags += `<path d="M${x - 19} ${y.toFixed(1)} L${x + 19} ${y.toFixed(1)} L${x} ${(y + 40).toFixed(1)} Z" fill="${cols[i % 4]}"/>`;
+    }
+    return `<svg class="bunting ${cls}" viewBox="0 0 1200 84" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><g stroke="${C.e}" stroke-width="2.5" stroke-linejoin="round"><polyline points="0,8 ${pts.join(' ')} 1200,8" fill="none"/>${flags}</g></svg>`;
+  }
+  // стопка подарков
+  function giftsSVG(cls = '') {
+    return `<svg class="ill ${cls}" viewBox="0 0 220 170" aria-hidden="true"><g stroke="${C.e}" stroke-width="3" stroke-linejoin="round">
+      <rect x="22" y="72" width="104" height="88" rx="6" fill="${C.r}"/><rect x="14" y="54" width="120" height="24" rx="5" fill="${C.r}"/>
+      <rect x="65" y="54" width="18" height="106" fill="${C.m}"/>
+      <path d="M74 54 C58 22 32 36 74 54 Z M74 54 C90 22 116 36 74 54 Z" fill="${C.m}"/>
+      <rect x="132" y="104" width="70" height="56" rx="6" fill="${C.g}"/><rect x="126" y="92" width="82" height="17" rx="4" fill="${C.g}"/>
+      <rect x="160" y="92" width="14" height="68" fill="${C.w}"/>
+      <path d="M167 92 C155 70 140 80 167 92 Z M167 92 C179 70 194 80 167 92 Z" fill="${C.w}"/>
+      <rect x="96" y="128" width="44" height="32" rx="5" fill="${C.m}"/><rect x="113" y="128" width="10" height="32" fill="${C.r}"/>
+    </g></svg>`;
+  }
+  // ёлка с игрушками
+  function firSVG(cls = '') {
+    const balls = [[64, 72, C.r], [96, 92, C.m], [52, 116, C.w], [104, 128, C.r], [74, 150, C.m], [124, 160, C.w], [36, 158, C.r]];
+    return `<svg class="ill ${cls}" viewBox="0 0 160 200" aria-hidden="true"><g stroke="${C.e}" stroke-width="3" stroke-linejoin="round">
+      <rect x="70" y="172" width="20" height="22" rx="3" fill="${C.b}"/>
+      <path d="M80 88 L156 176 L4 176 Z" fill="${C.g}"/><path d="M80 52 L142 132 L18 132 Z" fill="${C.g}"/><path d="M80 18 L126 88 L34 88 Z" fill="${C.g}"/>
+      <path d="M48 104 Q80 118 116 100 M34 150 Q80 166 132 146" fill="none" stroke="${C.w}" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round"/>
+      ${balls.map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="6.5" fill="${c}" stroke-width="2.5"/>`).join('')}
+      <path d="M80 2 l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z" fill="${C.m}" stroke-width="2.5"/>
+    </g></svg>`;
+  }
+  // значки шагов «как это устроено»
+  const STEP_ART = [
+    `<circle cx="32" cy="32" r="30" fill="#fde3df"/><g stroke="${C.e}" stroke-width="2.5"><path d="M10 52 Q20 36 30 52 Z" fill="${C.g}"/><path d="M34 52 Q44 36 54 52 Z" fill="${C.m}"/><path d="M21 54 Q32 33 43 54 Z" fill="${C.r}"/><circle cx="20" cy="30" r="6" fill="${C.w}"/><circle cx="44" cy="30" r="6" fill="${C.w}"/><circle cx="32" cy="26" r="7" fill="${C.w}"/></g>`,
+    `<circle cx="32" cy="32" r="30" fill="#e2f1e8"/><g stroke="${C.e}" stroke-width="2.5" stroke-linecap="round"><rect x="18" y="12" width="28" height="40" rx="4" fill="${C.w}"/><path d="M24 22h16M24 29h16M24 36h10"/><path d="M38 44 c-3-4-8-1-5 3 l5 5 5-5 c3-4-2-7-5-3z" fill="${C.r}" stroke-width="2"/></g>`,
+    `<circle cx="32" cy="32" r="30" fill="#fff1cc"/><g stroke="${C.e}" stroke-width="2.5" stroke-linejoin="round"><path d="M16 44 Q26 8 50 18 L44 44 Z" fill="${C.r}"/><circle cx="50" cy="18" r="5" fill="${C.w}"/><rect x="11" y="42" width="40" height="10" rx="5" fill="${C.w}"/></g>`,
+    `<circle cx="32" cy="32" r="30" fill="#e3f1fc"/><g stroke="${C.e}" stroke-width="2.5" stroke-linejoin="round"><path d="M12 18 h40 a4 4 0 0 1 4 4 v20 a4 4 0 0 1-4 4 H28 l-9 8 v-8 h-7 a4 4 0 0 1-4-4 V22 a4 4 0 0 1 4-4z" fill="${C.w}"/></g><text x="32" y="40" text-anchor="middle" font-family="Rubik, sans-serif" font-weight="800" font-size="20" fill="${C.r}">?</text>`,
+  ];
+  const stepArt = (i) => `<svg class="step-art" viewBox="0 0 64 64" aria-hidden="true">${STEP_ART[i]}</svg>`;
 
   // салют из звёздочек
   function confetti(x = innerWidth / 2, y = innerHeight / 2.4, n = 90) {
@@ -344,6 +389,7 @@
   function viewLanding(notice) {
     app.innerHTML = `
       <section class="hero">
+        ${bunting()}
         <hr class="rule rise">
         <div class="hero-inner parallax">
           <div class="label rise d1 serif-i">${t('hero_label')}</div>
@@ -362,6 +408,7 @@
             <span class="faint small">${t('demo_hint')}</span>
           </div>
         </div>
+        <div class="hero-arts">${giftsSVG('gifts')}${firSVG('fir')}</div>
         <hr class="rule">
       </section>
 
@@ -402,7 +449,7 @@
         <h2 class="section">${t('how_title')}</h2>
         <ol>
           ${['s1', 's2', 's3', 's4'].map((k, i) => `
-            <li class="rise d${i + 1}"><span class="n">${i + 1}</span><div><h3>${t(k + '_t')}</h3><p class="muted">${t(k + '_d')}</p></div></li>`).join('')}
+            <li class="rise d${i + 1}"><div class="step-top">${stepArt(i)}<span class="n">${i + 1}</span></div><div><h3>${t(k + '_t')}</h3><p class="muted">${t(k + '_d')}</p></div></li>`).join('')}
         </ol>
       </section>
 
@@ -501,7 +548,7 @@
             <div class="meta"><span>${money(g.budget, g.currency)}</span><span>${t('members')}: ${g.memberCount}</span></div>
             <div class="slide-foot"><span>${g.status === 'open' ? t('draw') + ' ' + fmtDate(g.draw_at, true) : t('exchange') + ' ' + fmtDate(g.exchange_at)}</span><span class="line"></span>${g.isOrganizer ? `<span>${t('organizer')}</span>` : ''}</div>
           </a>`).join('')}
-        <a class="slide gcard add rise" href="#/new"><div>${star()}<h3>${t('create_group')}</h3><p class="muted small">${t('create_group_d')}</p></div></a>
+        <a class="slide gcard add rise" href="#/new"><div>${giftsSVG('add-art')}<h3>${t('create_group')}</h3><p class="muted small">${t('create_group_d')}</p></div></a>
       </div>`;
     $('#tgCta')?.addEventListener('click', connectTelegram);
     const tickNY = () => {
