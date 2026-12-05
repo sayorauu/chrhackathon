@@ -1870,3 +1870,52 @@ html[lang="kk"] .display, html[lang="kk"] h2.section, html[lang="kk"] .t-num .bi
 [data-theme="dark"] .xl-shadow { fill: rgba(0, 0, 0, 0.45); }
 @media (prefers-reduced-motion: reduce) { .xl-lid, .xl-shadow, .xl-sparks .sp, .xl-bulb ellipse, .xl-dots i { animation: none; } .xl-bulb ellipse { opacity: 1; } }
 .xl-gift { width: 200px; height: 200px; }
+
+/* ===== v18: новогодние детали ===== */
+
+/* лёгкий снегопад на фоне (холст под содержимым) */
+canvas#snow { display: block !important; z-index: 0; }
+.shell { position: relative; z-index: 1; background: transparent; }
+
+/* гирлянда, свисающая с нижнего края шапки */
+.topbar { overflow: visible; }
+.tb-lights { position: absolute; left: 0; right: 0; top: 100%; height: 34px; display: flex; justify-content: space-around; pointer-events: none; z-index: 19; }
+.tb-bulb { position: relative; width: 11px; }
+.tb-bulb::before { content: ''; position: absolute; left: 50%; top: 0; width: 2px; height: var(--len); margin-left: -1px; background: var(--frame); }
+.tb-bulb::after {
+  content: ''; position: absolute; left: 0; top: var(--len); width: 11px; height: 15px; border-radius: 50% 50% 48% 48% / 42% 42% 58% 58%;
+  background: var(--c); border: 2px solid #141414; opacity: 0.5; animation: tbTwinkle 2.4s ease-in-out infinite; animation-delay: var(--d);
+}
+@keyframes tbTwinkle { 0%, 100% { opacity: 0.45; box-shadow: none; } 45%, 60% { opacity: 1; box-shadow: 0 0 10px 2px var(--c); } }
+[data-theme="dark"] .tb-bulb::before { background: #3a4a66; }
+@media (max-width: 560px) { .tb-lights { height: 26px; } }
+
+/* снежные шапки на верхнем крае цветных плиток */
+.tile::before, .slide.forest::before, .slide.wine::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 0; height: 26px; z-index: 1; pointer-events: none;
+  border-radius: calc(var(--radius) - 3px) calc(var(--radius) - 3px) 0 0;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='28' viewBox='0 0 140 28'><path d='M0 0H140V10C134 10 132 16 126 16C120 16 120 24 114 24C108 24 108 14 100 14C92 14 92 20 84 20C76 20 76 12 70 12C64 12 64 22 56 22C48 22 48 14 40 14C32 14 32 18 26 18C20 18 18 10 12 10C6 10 4 10 0 10Z' fill='%23fffdf7'/><path d='M0 10C4 10 6 10 12 10C18 10 20 18 26 18C32 18 32 14 40 14C48 14 48 22 56 22C64 22 64 12 70 12C76 12 76 20 84 20C92 20 92 14 100 14C108 14 108 24 114 24C120 24 120 16 126 16C132 16 134 10 140 10' fill='none' stroke='%23141414' stroke-width='2.5' stroke-linecap='round'/></svg>") repeat-x 0 0 / 140px 28px;
+}
+.tile:not(.t-video) { padding-top: calc(clamp(20px, 3vw, 32px) + 14px); }
+.slide.forest, .slide.wine { padding-top: calc(clamp(22px, 4vw, 40px) + 12px); }
+.t-video::before { z-index: 2; }
+
+/* ёлочные шары на ниточках в главной плитке */
+.t-main { position: relative; }
+.baubles { position: absolute; top: 0; right: clamp(18px, 7%, 80px); display: flex; gap: 22px; align-items: flex-start; z-index: 2; pointer-events: none; }
+.bb { display: block; width: var(--sz); transform-origin: 50% 0; animation: bbSwing 3.6s ease-in-out infinite; animation-delay: var(--d); }
+.bb::before { content: ''; display: block; width: 2px; height: var(--len); margin: 0 auto; background: #141414; }
+.bb i { position: relative; display: block; width: var(--sz); height: var(--sz); border-radius: 50%; border: 3px solid #141414; box-shadow: 3px 3px 0 rgba(20, 20, 20, 0.25);
+  background: radial-gradient(circle at 32% 30%, rgba(255, 255, 255, 0.85) 0 11%, transparent 12%), radial-gradient(circle at 70% 75%, rgba(0, 0, 0, 0.12), transparent 55%), var(--c); }
+.bb i::before { content: ''; position: absolute; top: -9px; left: 50%; width: 11px; height: 8px; margin-left: -5.5px; background: var(--mus); border: 2.5px solid #141414; border-radius: 3px; }
+@keyframes bbSwing { 0%, 100% { transform: rotate(5deg); } 50% { transform: rotate(-5deg); } }
+.t-main:hover .bb { animation-duration: 1.6s; }
+@media (max-width: 640px) {
+  .baubles { gap: 14px; right: 14px; }
+  .bb:nth-child(3) { display: none; }
+  .bb { --sz: 24px !important; }
+  .bb:nth-child(2) { --len: 30px !important; }
+}
+@media (prefers-reduced-motion: reduce) { .bb, .tb-bulb::after { animation: none; } .tb-bulb::after { opacity: 1; } }
+.tb-lights { transition: opacity 0.35s ease, transform 0.35s ease; }
+.topbar.scrolled .tb-lights { opacity: 0; transform: translateY(-14px); }

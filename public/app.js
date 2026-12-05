@@ -78,7 +78,26 @@
     return `<svg class="pine ${cls}" viewBox="0 0 560 560" stroke-linecap="round">${paths}${bulbs}</svg>`;
   }
 
+  function hangLights() {
+    let box = document.querySelector('.tb-lights');
+    if (!box) {
+      box = document.createElement('div');
+      box.className = 'tb-lights';
+      box.setAttribute('aria-hidden', 'true');
+      document.querySelector('.topbar')?.appendChild(box);
+    }
+    const n = Math.max(8, Math.round(innerWidth / 46));
+    const cols = ['#f2545b', '#ffc74f', '#4db6ec', '#2fa36b', '#ff8a3d'];
+    box.innerHTML = Array.from({ length: n }, (_, i) =>
+      `<span class="tb-bulb" style="--c:${cols[i % cols.length]};--len:${[6, 12, 8, 14, 7][i % 5]}px;--d:${((i * 37) % 23) / 10}s"></span>`).join('');
+  }
+  // гирлянда видна наверху страницы и прячется при прокрутке, чтобы не закрывать текст
+  addEventListener('scroll', () => { document.querySelector('.topbar')?.classList.toggle('scrolled', scrollY > 30); }, { passive: true });
+  let lightsT;
+  addEventListener('resize', () => { clearTimeout(lightsT); lightsT = setTimeout(hangLights, 200); });
+
   function decorate() {
+    hangLights();
     $('.bg').insertAdjacentHTML('beforeend', pineSVG(11, 'left') + pineSVG(57, 'right'));
     const lights = $('.lights');
     for (let i = 0; i < 9; i++) {
@@ -110,7 +129,7 @@
         if (dist < R) { const k = (1 - dist / R) * 6; f.x += (dx / dist) * k; f.y += (dy / dist) * k * 0.6; }
         if (f.y > H + 10) { f.y = -10; f.x = Math.random() * W; }
         ctx.globalAlpha = 0.55;
-        ctx.strokeStyle = ctx.fillStyle = '#a9c6de';
+        ctx.strokeStyle = ctx.fillStyle = document.documentElement.dataset.theme === 'dark' ? '#e6eef9' : '#8fb2d4';
         if (f.star) {
           const r = f.r * 2.6; ctx.lineWidth = f.r * 0.6; ctx.beginPath();
           for (let k = 0; k < 4; k++) { const a = k * Math.PI / 4 + f.d * 0.2; ctx.moveTo(f.x - Math.cos(a) * r, f.y - Math.sin(a) * r); ctx.lineTo(f.x + Math.cos(a) * r, f.y + Math.sin(a) * r); }
@@ -455,6 +474,11 @@
     app.innerHTML = `
       <section class="bento">
         <div class="tile t-main">
+          <div class="baubles" aria-hidden="true">
+            <span class="bb" style="--len:20px;--c:#f2545b;--d:0s;--sz:26px"><i></i></span>
+            <span class="bb" style="--len:40px;--c:#4db6ec;--d:-1.2s;--sz:32px"><i></i></span>
+            <span class="bb" style="--len:10px;--c:#2fa36b;--d:-0.6s;--sz:22px"><i></i></span>
+          </div>
           <span class="chip">${t('hero_label')}</span>
           <h1 class="display hero-display">${t('hero_t1')} ${t('hero_t2')}</h1>
           <p class="lead">${t('hero_lead')}</p>
