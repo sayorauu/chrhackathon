@@ -92,7 +92,15 @@
       `<span class="tb-bulb" style="--c:${cols[i % cols.length]};--len:${[6, 12, 8, 14, 7][i % 5]}px;--d:${((i * 37) % 23) / 10}s"></span>`).join('');
   }
   // гирлянда видна наверху страницы и прячется при прокрутке, чтобы не закрывать текст
-  addEventListener('scroll', () => { document.querySelector('.topbar')?.classList.toggle('scrolled', scrollY > 30); }, { passive: true });
+  addEventListener('scroll', () => { document.documentElement.classList.toggle('scrolled', scrollY > 30); }, { passive: true });
+  // гирлянда висит под самой нижней полосой шапки: под полосой демо, если она видна
+  function placeLights() {
+    let box = document.querySelector('.tb-lights');
+    if (!box) { hangLights(); box = document.querySelector('.tb-lights'); if (!box) return; }
+    const bar = document.querySelector('#demoBar');
+    const host = bar && !bar.classList.contains('hidden') ? bar : document.querySelector('.topbar');
+    if (host && box.parentElement !== host) host.appendChild(box);
+  }
   let lightsT;
   addEventListener('resize', () => { clearTimeout(lightsT); lightsT = setTimeout(hangLights, 200); });
 
@@ -275,8 +283,10 @@
     }
     if (bar) {
       bar.classList.toggle('hidden', !demo);
+      setTimeout(placeLights);
       bar.innerHTML = `<div class="wrap"><span>${t('demo_banner')}</span><button class="btn sm" data-signup>${t('demo_signup')}</button></div>`;
-    }
+      placeLights();
+    } else placeLights();
     if (S.me) {
       prof.innerHTML = avatarHTML(S.me, 'sm');
       prof.title = S.me.name;

@@ -1918,4 +1918,6 @@ canvas#snow { display: block !important; z-index: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .bb, .tb-bulb::after { animation: none; } .tb-bulb::after { opacity: 1; } }
 .tb-lights { transition: opacity 0.35s ease, transform 0.35s ease; }
-.topbar.scrolled .tb-lights { opacity: 0; transform: translateY(-14px); }
+html.scrolled .tb-lights { opacity: 0; transform: translateY(-14px); }
+.demo-bar { position: sticky; overflow: visible; }
+.demo-bar .tb-lights { z-index: 18; }
