@@ -320,6 +320,14 @@
   addEventListener('hashchange', render);
 
   // ---------- лендинг + вход ----------
+  const FEATS = [
+    ['f1', '<path d="M12 3l1.8 4.6L18 9l-4.2 1.4L12 15l-1.8-4.6L6 9l4.2-1.4z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>'],
+    ['f2', '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'],
+    ['f3', '<ellipse cx="12" cy="6" rx="7" ry="2.5"/><path d="M5 6v4c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V6"/><path d="M5 10v4c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-4"/><path d="M5 14v4c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-4"/>'],
+    ['f4', '<path d="M21 4L3 11l6 2 2 6 3-4 5 4z"/><path d="M9 13l12-9"/>'],
+    ['f5', '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 8l9 6 9-6"/>'],
+    ['f6', '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.3 3 14.7 0 18M12 3c-3 3.3-3 14.7 0 18"/>'],
+  ];
   function viewLanding(notice) {
     app.innerHTML = `
       <section class="hero">
@@ -344,12 +352,52 @@
         <hr class="rule">
       </section>
 
+      <section class="pv">
+        <div class="pv-text">
+          <div class="eyebrow">${t('pv_eyebrow')}</div>
+          <h2 class="section mt-s">${t('pv_title')}</h2>
+          <p class="muted pv-lead">${t('pv_lead')}</p>
+          <ul class="pv-points">
+            ${['pv_p1', 'pv_p2', 'pv_p3'].map((k) => `<li>${star()}<span>${t(k)}</span></li>`).join('')}
+          </ul>
+        </div>
+        <div class="pv-stage" aria-hidden="true">
+          <div class="pv-card pv-tag">
+            <span class="pv-hole"></span>
+            <div class="pv-eyebrow">${t('pv_tag')}</div>
+            <div class="pv-who"><span class="avatar" style="--c:#117a65">${esc(t('pv_name')[0])}</span><b>${t('pv_name')}</b></div>
+            <ol class="pv-wl">
+              <li><i>1</i><span>${t('pv_w1')}</span><em>★</em></li>
+              <li><i>2</i><span>${t('pv_w2')}</span></li>
+              <li><i>3</i><span>${t('pv_w3')}</span></li>
+            </ol>
+            <div class="pv-foot">${t('pv_dont')}</div>
+          </div>
+          <div class="pv-card pv-chat">
+            <div class="pv-chat-h"><span class="avatar sm mystery">?</span>${t('pv_santa')}</div>
+            <div class="msg them">${t('pv_m1')}</div>
+            <div class="msg me">${t('pv_m2')}</div>
+          </div>
+          <div class="pv-card pv-prog">
+            <div class="between"><span>${t('pv_prog')}</span><b>4 / 6</b></div>
+            <div class="bar"><i style="width:66%"></i></div>
+          </div>
+        </div>
+      </section>
+
       <section class="howto">
         <h2 class="section">${t('how_title')}</h2>
         <ol>
           ${['s1', 's2', 's3', 's4'].map((k, i) => `
             <li class="rise d${i + 1}"><span class="n">${i + 1}</span><div><h3>${t(k + '_t')}</h3><p class="muted">${t(k + '_d')}</p></div></li>`).join('')}
         </ol>
+      </section>
+
+      <section class="feats">
+        <div class="center"><div class="eyebrow">${t('f_eyebrow')}</div><h2 class="section mt-s">${t('f_title')}</h2></div>
+        <div class="feat-grid">
+          ${FEATS.map(([k, icon]) => `<div class="feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">${icon}</svg><h3>${t(k + '_t')}</h3><p class="muted">${t(k + '_d')}</p></div>`).join('')}
+        </div>
       </section>
 
       <section id="auth" class="auth-grid" style="margin-top:60px">

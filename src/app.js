@@ -57,7 +57,8 @@ function parseCookies(header = '') {
 function createApp(db, notifier, opts = {}) {
   const app = express();
   const secureCookie = opts.secureCookie ?? process.env.NODE_ENV === 'production';
-  const botUsername = opts.botUsername ?? process.env.TELEGRAM_BOT_USERNAME;
+  // Telegram доступен, только если заданы и имя бота, и токен (без токена бот не получит /start)
+  const botUsername = opts.botUsername ?? (process.env.TELEGRAM_BOT_TOKEN ? process.env.TELEGRAM_BOT_USERNAME : undefined);
   const notify = notifier.notify;
 
   app.disable('x-powered-by');
