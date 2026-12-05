@@ -1843,3 +1843,30 @@ html[lang="kk"] .display, html[lang="kk"] h2.section, html[lang="kk"] .t-num .bi
 [data-theme="dark"] .demo-bar { --text: #edf2fa; --paper-2: #151f31; color: #edf2fa; background: #151f31; }
 [data-theme="dark"] .demo-bar .wrap { color: #edf2fa; }
 .ny-peng { width: clamp(190px, 21vw, 290px); }
+
+/* ===== v17: заставка аккуратнее, пингвины внутри карточки ===== */
+.ny-peng { margin: -14px 8px 6px 0; align-self: center; }
+@media (max-width: 720px) { .ny-peng { margin: 6px auto 0; } }
+
+.xl-card { gap: 10px; }
+.xl-gift { width: 170px; height: 170px; transform: none; margin: 4px 0 0; overflow: visible; }
+.xl-lid { transform-box: fill-box; transform-origin: 12% 100%; animation: lidHop 1.5s cubic-bezier(.34, 1.56, .64, 1) infinite; }
+@keyframes lidHop { 0%, 50%, 100% { transform: translateY(0) rotate(0); } 18% { transform: translateY(-26px) rotate(-12deg); } 32% { transform: translateY(-4px) rotate(2deg); } }
+.xl-shadow { transform-box: fill-box; transform-origin: center; animation: shadowPulse 1.5s ease-in-out infinite; }
+@keyframes shadowPulse { 0%, 50%, 100% { transform: scaleX(1); opacity: 1; } 18% { transform: scaleX(0.86); opacity: 0.6; } }
+.xl-sparks .sp { transform-box: fill-box; transform-origin: center; opacity: 0; animation: spPop 1.5s ease-out infinite; }
+.xl-sparks .sp2 { animation-delay: 0.06s; } .xl-sparks .sp3 { animation-delay: 0.12s; }
+@keyframes spPop { 0%, 12% { opacity: 0; transform: translateY(18px) scale(0.3) rotate(0); } 24% { opacity: 1; } 48%, 100% { opacity: 0; transform: translateY(-6px) scale(1) rotate(45deg); } }
+/* лампочки: погасшая — тот же цвет приглушённо, горящая — ярко с ореолом */
+.xl-bulb ellipse { filter: none; opacity: 0.32; animation: bulbOn 2.1s ease-in-out infinite; animation-delay: calc(var(--i) * 0.18s); }
+@keyframes bulbOn { 0%, 100% { opacity: 0.32; filter: none; } 30%, 55% { opacity: 1; filter: drop-shadow(0 0 7px var(--c)) drop-shadow(0 0 2px var(--c)); } }
+.xl-text-row { display: flex; align-items: baseline; justify-content: center; margin-top: 6px; }
+.xl-text { font: 800 clamp(17px, 2.6vw, 22px) var(--display); color: var(--text); }
+.xl-dots i { font: 800 clamp(17px, 2.6vw, 22px) var(--display); font-style: normal; color: var(--text); animation: dot 1.2s ease-in-out infinite; display: inline-block; }
+.xl-dots i:nth-child(2) { animation-delay: 0.15s; } .xl-dots i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes dot { 0%, 60%, 100% { opacity: 0.25; transform: none; } 30% { opacity: 1; transform: translateY(-3px); } }
+.xl-snow i { background: var(--sky); opacity: 0.45; }
+[data-theme="dark"] .xl-snow i { background: #dfe9f7; opacity: 0.55; }
+[data-theme="dark"] .xl-shadow { fill: rgba(0, 0, 0, 0.45); }
+@media (prefers-reduced-motion: reduce) { .xl-lid, .xl-shadow, .xl-sparks .sp, .xl-bulb ellipse, .xl-dots i { animation: none; } .xl-bulb ellipse { opacity: 1; } }
+.xl-gift { width: 200px; height: 200px; }

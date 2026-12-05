@@ -294,12 +294,26 @@
         <path d="M4 10 Q80 46 160 18 T316 10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
         ${BULB_COLORS.map((c, i) => { const x = 22 + i * 46; const y = [22, 33, 26, 18, 21, 25, 16][i]; return `<g class="xl-bulb" style="--i:${i};--c:${c}"><rect x="${x - 4}" y="${y - 2}" width="8" height="7" rx="1.5" fill="currentColor"/><ellipse cx="${x}" cy="${y + 15}" rx="8" ry="11" fill="${c}" stroke="currentColor" stroke-width="2.5"/></g>`; }).join('')}
       </svg>
-      <div class="xl-gift" aria-hidden="true">
-        <span class="xl-spark k1">✦</span><span class="xl-spark k2">✦</span><span class="xl-spark k3">✦</span>
-        <div class="xl-lid"><i class="xl-bow l"></i><i class="xl-bow r"></i></div>
-        <div class="xl-box"><i class="xl-ribbon"></i></div>
-      </div>
-      <div class="xl-text"></div>
+      <svg class="xl-gift" viewBox="0 0 160 160" aria-hidden="true">
+        <g class="xl-sparks" fill="#ffc74f" stroke="#141414" stroke-width="2.5" stroke-linejoin="round">
+          <path class="sp sp1" d="M38 40l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/>
+          <path class="sp sp2" d="M80 14l4 10 10 4-10 4-4 10-4-10-10-4 10-4z"/>
+          <path class="sp sp3" d="M122 40l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/>
+        </g>
+        <g stroke="#141414" stroke-width="4" stroke-linejoin="round">
+          <ellipse class="xl-shadow" cx="80" cy="152" rx="52" ry="5" fill="rgba(0,0,0,.18)" stroke="none"/>
+          <rect x="26" y="82" width="108" height="66" rx="10" fill="#f2545b"/>
+          <rect x="72" y="82" width="16" height="66" fill="#ffc74f"/>
+          <g class="xl-lid">
+            <rect x="16" y="62" width="128" height="24" rx="8" fill="#f2545b"/>
+            <rect x="72" y="62" width="16" height="24" fill="#ffc74f"/>
+            <path d="M80 62 C70 40 46 36 46 50 C46 60 62 63 80 62 Z" fill="#ffc74f"/>
+            <path d="M80 62 C90 40 114 36 114 50 C114 60 98 63 80 62 Z" fill="#ffc74f"/>
+            <circle cx="80" cy="60" r="7" fill="#ffc74f"/>
+          </g>
+        </g>
+      </svg>
+      <div class="xl-text-row"><span class="xl-text"></span><span class="xl-dots"><i>.</i><i>.</i><i>.</i></span></div>
     </div>`;
   document.body.appendChild(LOADER);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
