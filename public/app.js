@@ -145,50 +145,13 @@
     </svg>`;
   }
 
-  // ---------- иллюстрации в стиле открытки ----------
-  const C = { e: '#2a1d16', r: '#d7352b', g: '#1f6b47', m: '#f2b634', w: '#fff8ec', b: '#8a5a3b' };
-  // флажки-гирлянда поперёк страницы
-  function bunting(cls = '') {
-    const cols = [C.r, C.g, C.m, C.w], pts = [];
-    let flags = '';
-    for (let i = 0, x = 20; x <= 1180; i++, x += 52) {
-      const y = 10 + 26 * Math.sin(Math.PI * ((x % 600) / 600));
-      pts.push(`${x},${y.toFixed(1)}`);
-      flags += `<path d="M${x - 19} ${y.toFixed(1)} L${x + 19} ${y.toFixed(1)} L${x} ${(y + 40).toFixed(1)} Z" fill="${cols[i % 4]}"/>`;
-    }
-    return `<svg class="bunting ${cls}" viewBox="0 0 1200 84" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><g stroke="${C.e}" stroke-width="2.5" stroke-linejoin="round"><polyline points="0,8 ${pts.join(' ')} 1200,8" fill="none"/>${flags}</g></svg>`;
-  }
-  // стопка подарков
-  function giftsSVG(cls = '') {
-    return `<svg class="ill ${cls}" viewBox="0 0 220 170" aria-hidden="true"><g stroke="${C.e}" stroke-width="3" stroke-linejoin="round">
-      <rect x="22" y="72" width="104" height="88" rx="6" fill="${C.r}"/><rect x="14" y="54" width="120" height="24" rx="5" fill="${C.r}"/>
-      <rect x="65" y="54" width="18" height="106" fill="${C.m}"/>
-      <path d="M74 54 C58 22 32 36 74 54 Z M74 54 C90 22 116 36 74 54 Z" fill="${C.m}"/>
-      <rect x="132" y="104" width="70" height="56" rx="6" fill="${C.g}"/><rect x="126" y="92" width="82" height="17" rx="4" fill="${C.g}"/>
-      <rect x="160" y="92" width="14" height="68" fill="${C.w}"/>
-      <path d="M167 92 C155 70 140 80 167 92 Z M167 92 C179 70 194 80 167 92 Z" fill="${C.w}"/>
-      <rect x="96" y="128" width="44" height="32" rx="5" fill="${C.m}"/><rect x="113" y="128" width="10" height="32" fill="${C.r}"/>
-    </g></svg>`;
-  }
-  // ёлка с игрушками
-  function firSVG(cls = '') {
-    const balls = [[64, 72, C.r], [96, 92, C.m], [52, 116, C.w], [104, 128, C.r], [74, 150, C.m], [124, 160, C.w], [36, 158, C.r]];
-    return `<svg class="ill ${cls}" viewBox="0 0 160 200" aria-hidden="true"><g stroke="${C.e}" stroke-width="3" stroke-linejoin="round">
-      <rect x="70" y="172" width="20" height="22" rx="3" fill="${C.b}"/>
-      <path d="M80 88 L156 176 L4 176 Z" fill="${C.g}"/><path d="M80 52 L142 132 L18 132 Z" fill="${C.g}"/><path d="M80 18 L126 88 L34 88 Z" fill="${C.g}"/>
-      <path d="M48 104 Q80 118 116 100 M34 150 Q80 166 132 146" fill="none" stroke="${C.w}" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round"/>
-      ${balls.map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="6.5" fill="${c}" stroke-width="2.5"/>`).join('')}
-      <path d="M80 2 l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z" fill="${C.m}" stroke-width="2.5"/>
-    </g></svg>`;
-  }
-  // значки шагов «как это устроено»
   const STEP_ART = [
-    `<circle cx="32" cy="32" r="30" fill="#fde3df"/><g stroke="${C.e}" stroke-width="2.5"><path d="M10 52 Q20 36 30 52 Z" fill="${C.g}"/><path d="M34 52 Q44 36 54 52 Z" fill="${C.m}"/><path d="M21 54 Q32 33 43 54 Z" fill="${C.r}"/><circle cx="20" cy="30" r="6" fill="${C.w}"/><circle cx="44" cy="30" r="6" fill="${C.w}"/><circle cx="32" cy="26" r="7" fill="${C.w}"/></g>`,
-    `<circle cx="32" cy="32" r="30" fill="#e2f1e8"/><g stroke="${C.e}" stroke-width="2.5" stroke-linecap="round"><rect x="18" y="12" width="28" height="40" rx="4" fill="${C.w}"/><path d="M24 22h16M24 29h16M24 36h10"/><path d="M38 44 c-3-4-8-1-5 3 l5 5 5-5 c3-4-2-7-5-3z" fill="${C.r}" stroke-width="2"/></g>`,
-    `<circle cx="32" cy="32" r="30" fill="#fff1cc"/><g stroke="${C.e}" stroke-width="2.5" stroke-linejoin="round"><path d="M16 44 Q26 8 50 18 L44 44 Z" fill="${C.r}"/><circle cx="50" cy="18" r="5" fill="${C.w}"/><rect x="11" y="42" width="40" height="10" rx="5" fill="${C.w}"/></g>`,
-    `<circle cx="32" cy="32" r="30" fill="#e3f1fc"/><g stroke="${C.e}" stroke-width="2.5" stroke-linejoin="round"><path d="M12 18 h40 a4 4 0 0 1 4 4 v20 a4 4 0 0 1-4 4 H28 l-9 8 v-8 h-7 a4 4 0 0 1-4-4 V22 a4 4 0 0 1 4-4z" fill="${C.w}"/></g><text x="32" y="40" text-anchor="middle" font-family="Rubik, sans-serif" font-weight="800" font-size="20" fill="${C.r}">?</text>`,
+    '<circle cx="7" cy="8" r="3"/><circle cx="17" cy="8" r="3"/><circle cx="12" cy="6.5" r="3.5"/><path d="M1.5 19c0-3.3 2.5-6 5.5-6 1.2 0 2.3.4 3.2 1.1A7 7 0 0 0 7 19.5z"/><path d="M22.5 19c0-3.3-2.5-6-5.5-6-1.2 0-2.3.4-3.2 1.1A7 7 0 0 1 17 19.5z"/><path d="M5.5 21c0-3.9 2.9-7 6.5-7s6.5 3.1 6.5 7z"/>',
+    '<path d="M5 2h10l4 4v16H5z"/><path class="cut" d="M8.5 9.5h7M8.5 13h7M8.5 16.5h4"/>',
+    '<path d="M3 15.5C3.5 9 7.5 5 12.5 5c3 0 5.2 1.3 6.5 3.4l.5 7.1z"/><circle cx="19.5" cy="5" r="3"/><rect x="2" y="15" width="19" height="5" rx="2.5"/>',
+    '<path d="M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-8l-5 4.5V17H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path class="cut" d="M9.8 8a2.3 2.3 0 1 1 3.2 2.1c-.6.3-1 .8-1 1.4v.5M12 14.2v.1"/>',
   ];
-  const stepArt = (i) => `<svg class="step-art" viewBox="0 0 64 64" aria-hidden="true">${STEP_ART[i]}</svg>`;
+  const stepArt = (i) => `<span class="ico step-art"><svg viewBox="0 0 24 24" aria-hidden="true">${STEP_ART[i]}</svg></span>`;
 
   // салют из звёздочек
   function confetti(x = innerWidth / 2, y = innerHeight / 2.4, n = 90) {
@@ -278,6 +241,7 @@
     bell.classList.toggle('hidden', !S.me);
     prof.classList.toggle('hidden', !S.me);
     bell.setAttribute('aria-label', t('notifications'));
+    $('#themeBtn')?.setAttribute('aria-label', document.documentElement.getAttribute('data-theme') === 'dark' ? t('theme_light') : t('theme_dark'));
     let bar = $('#demoBar');
     const demo = Boolean(S.me && String(S.me.email || '').endsWith('@demo.invalid'));
     if (demo && !bar) {
@@ -301,6 +265,21 @@
       if (typeof ringBell === 'function') setTimeout(ringBell);
     }
   }
+  // светлая / тёмная тема (выбор запоминается; по умолчанию — как в системе)
+  function applyTheme(th, save) {
+    document.documentElement.setAttribute('data-theme', th);
+    if (save) { try { localStorage.setItem('theme', th); } catch {} }
+    const b = $('#themeBtn');
+    if (b) b.setAttribute('aria-label', th === 'dark' ? t('theme_light') : t('theme_dark'));
+    $('meta[name=theme-color]')?.setAttribute('content', th === 'dark' ? '#16130f' : '#f3ead8');
+  }
+  $('#themeBtn')?.addEventListener('click', () => {
+    applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark', true);
+  });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', (e) => {
+    let saved = null; try { saved = localStorage.getItem('theme'); } catch {}
+    if (!saved) applyTheme(e.matches ? 'dark' : 'light', false);
+  });
   $('#lang').addEventListener('click', async (e) => {
     const l = e.target.dataset.l; if (!l) return;
     S.lang = l; localStorage.setItem('lang', l);
@@ -379,37 +358,46 @@
 
   // ---------- лендинг + вход ----------
   const FEATS = [
-    ['f1', '<path d="M12 3l1.8 4.6L18 9l-4.2 1.4L12 15l-1.8-4.6L6 9l4.2-1.4z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>'],
-    ['f2', '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'],
-    ['f3', '<ellipse cx="12" cy="6" rx="7" ry="2.5"/><path d="M5 6v4c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V6"/><path d="M5 10v4c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-4"/><path d="M5 14v4c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-4"/>'],
-    ['f4', '<path d="M21 4L3 11l6 2 2 6 3-4 5 4z"/><path d="M9 13l12-9"/>'],
-    ['f5', '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 8l9 6 9-6"/>'],
-    ['f6', '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.3 3 14.7 0 18M12 3c-3 3.3-3 14.7 0 18"/>'],
+    ['f1', '<path d="M12 1.5c.9 5.6 4.9 9.6 10.5 10.5-5.6.9-9.6 4.9-10.5 10.5C11.1 16.9 7.1 12.9 1.5 12 7.1 11.1 11.1 7.1 12 1.5z"/><path d="M20 1.5c.3 1.9 1.6 3.2 3.5 3.5-1.9.3-3.2 1.6-3.5 3.5-.3-1.9-1.6-3.2-3.5-3.5 1.9-.3 3.2-1.6 3.5-3.5z"/>'],
+    ['f2', '<g transform="rotate(-45 12 12)"><rect class="ln" x="2.5" y="8.5" width="11" height="7" rx="3.5"/><rect class="ln" x="10.5" y="8.5" width="11" height="7" rx="3.5"/></g>'],
+    ['f3', '<ellipse cx="12" cy="6" rx="8" ry="3.5"/><path d="M4 8.5c0 2 3.6 3.5 8 3.5s8-1.5 8-3.5V12c0 2-3.6 3.5-8 3.5S4 14 4 12z"/><path d="M4 15.5c0 2 3.6 3.5 8 3.5s8-1.5 8-3.5V18c0 2-3.6 3.5-8 3.5S4 20 4 18z"/>'],
+    ['f4', '<path d="M22 2.5 1.8 10.4c-.9.4-.9 1.6 0 1.9l5.2 1.8 2 6.2c.3.9 1.4 1.1 2 .4l2.8-3.1 5 3.7c.7.5 1.7.1 1.9-.8z"/><path class="cut" d="M7.5 14 19 5.5"/>'],
+    ['f5', '<rect x="2" y="4.5" width="20" height="15" rx="2.5"/><path class="cut" d="M3.5 6.5 12 12.8l8.5-6.3"/>'],
+    ['f6', '<circle cx="12" cy="12" r="10"/><path class="cut" d="M2.5 12h19M12 2.2c2.8 2.8 2.8 16.8 0 19.6M12 2.2c-2.8 2.8-2.8 16.8 0 19.6"/>'],
   ];
   function viewLanding(notice) {
     app.innerHTML = `
-      <section class="hero">
-        ${bunting()}
-        <hr class="rule rise">
-        <div class="hero-inner parallax">
-          <div class="label rise d1 serif-i">${t('hero_label')}</div>
-          <div class="hero-title rise d2">
-            ${star('l')}
-            <h1 class="display hero-display">${t('hero_t1')}<br>${t('hero_t2')}</h1>
-            ${star('r')}
-          </div>
-          <p class="lead rise d3">${t('hero_lead')}</p>
-          <div class="cta rise d4">
-            <a class="btn magnet" href="#auth" data-scroll>${t('start')}</a>
+      <section class="bento">
+        <div class="tile t-main">
+          <span class="chip">${t('hero_label')}</span>
+          <h1 class="display hero-display">${t('hero_t1')} ${t('hero_t2')}</h1>
+          <p class="lead">${t('hero_lead')}</p>
+          <div class="cta">
+            <a class="btn" href="#auth" data-scroll>${t('start')} <span class="arr">↗</span></a>
             <a class="btn ghost" href="#auth" data-scroll data-mode="login">${t('have_account')}</a>
           </div>
-          <div class="demo-cta rise d4">
-            <button class="btn gold" type="button" id="demoBtn">${star()}${t('try_demo')}</button>
-            <span class="faint small">${t('demo_hint')}</span>
+        </div>
+        <div class="tile t-video">
+          <video class="hero-video" src="/media/present.mp4" poster="/media/present-poster.png" autoplay muted loop playsinline preload="auto" aria-hidden="true"></video>
+          <span class="chip ny-chip">${t('ny_until')}: <b>${Math.max(0, Math.ceil((new Date(new Date().getFullYear() + 1, 0, 1) - Date.now()) / 864e5))}</b> ${t('u_days')}</span>
+          <div class="t-video-text">
+            <span class="chip">${t('hb_chip')}</span>
+            <p>${t('hb_text')}</p>
           </div>
         </div>
-        <div class="hero-arts">${giftsSVG('gifts')}${firSVG('fir')}</div>
-        <hr class="rule">
+        <div class="tile t-demo">
+          <span class="ico ico-lg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5c.9 5.6 4.9 9.6 10.5 10.5-5.6.9-9.6 4.9-10.5 10.5C11.1 16.9 7.1 12.9 1.5 12 7.1 11.1 11.1 7.1 12 1.5z"/></svg></span>
+          <div>
+            <h3>${t('try_demo')}</h3>
+            <p>${t('demo_hint')}</p>
+            <button class="btn" type="button" id="demoBtn">${t('try_demo')} <span class="arr">↗</span></button>
+          </div>
+        </div>
+        <div class="tile t-num">
+          <div class="big">500</div>
+          <p>${t('hb_num')}</p>
+          <span class="chip">Қаз · Рус · Eng</span>
+        </div>
       </section>
 
       <section class="pv">
@@ -456,13 +444,13 @@
       <section class="feats">
         <div class="center"><div class="eyebrow">${t('f_eyebrow')}</div><h2 class="section mt-s">${t('f_title')}</h2></div>
         <div class="feat-grid">
-          ${FEATS.map(([k, icon]) => `<div class="feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">${icon}</svg><h3>${t(k + '_t')}</h3><p class="muted">${t(k + '_d')}</p></div>`).join('')}
+          ${FEATS.map(([k, icon]) => `<div class="feat"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg></span><h3>${t(k + '_t')}</h3><p class="muted">${t(k + '_d')}</p></div>`).join('')}
         </div>
       </section>
 
       <section id="auth" class="auth-grid" style="margin-top:60px">
         <div class="auth-art rise">
-          ${treeSVG('auth-tree')}
+          
         </div>
         <div class="slide wine auth">
           
@@ -481,7 +469,6 @@
           </div>
         </div>
       </section>`;
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) splitChars($('.hero-display'));
     let mode = 'register';
     const setMode = (m) => {
       mode = m;
@@ -548,7 +535,7 @@
             <div class="meta"><span>${money(g.budget, g.currency)}</span><span>${t('members')}: ${g.memberCount}</span></div>
             <div class="slide-foot"><span>${g.status === 'open' ? t('draw') + ' ' + fmtDate(g.draw_at, true) : t('exchange') + ' ' + fmtDate(g.exchange_at)}</span><span class="line"></span>${g.isOrganizer ? `<span>${t('organizer')}</span>` : ''}</div>
           </a>`).join('')}
-        <a class="slide gcard add rise" href="#/new"><div>${giftsSVG('add-art')}<h3>${t('create_group')}</h3><p class="muted small">${t('create_group_d')}</p></div></a>
+        <a class="slide gcard add rise" href="#/new"><div><span class="ico ico-lg add-art"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 3h3v7.5H21v3h-7.5V21h-3v-7.5H3v-3h7.5z"/></svg></span><h3>${t('create_group')}</h3><p class="muted small">${t('create_group_d')}</p></div></a>
       </div>`;
     $('#tgCta')?.addEventListener('click', connectTelegram);
     const tickNY = () => {

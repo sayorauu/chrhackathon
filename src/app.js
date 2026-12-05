@@ -724,10 +724,9 @@ function createApp(db, notifier, opts = {}) {
   app.use('/api', (req, res) => res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Нет такого метода' } }));
   const pub = path.join(__dirname, '..', 'public');
   const fonts = path.join(__dirname, '..', 'node_modules', '@fontsource');
-  app.use('/fonts/forum', express.static(path.join(fonts, 'forum'), { maxAge: '30d' }));
   app.use('/fonts/manrope', express.static(path.join(fonts, 'manrope'), { maxAge: '30d' }));
-  app.use('/fonts/rubik', express.static(path.join(fonts, 'rubik'), { maxAge: '30d' }));
-  app.use('/fonts/caveat', express.static(path.join(fonts, 'caveat'), { maxAge: '30d' }));
+  app.use('/fonts/unbounded', express.static(path.join(fonts, 'unbounded'), { maxAge: '30d' }));
+  app.use('/fonts/onest', express.static(path.join(fonts, 'onest'), { maxAge: '30d' }));
   app.get('/vendor/qrcode.js', (req, res) => res.sendFile(path.join(__dirname, '..', 'node_modules', 'qrcode-generator', 'dist', 'qrcode.js')));
   app.use(express.static(pub, { index: 'index.html', maxAge: 0 })); // всегда сверяться с сервером — после деплоя у всех сразу новая версия
   app.get('*', (req, res) => res.sendFile(path.join(pub, 'index.html')));
