@@ -135,12 +135,12 @@
   // ёлка — линейный рисунок из ярусов
   function treeSVG(cls = '') {
     const outline = 'M100 26 L126 70 L112 70 L142 112 L124 112 L160 158 L138 158 L178 206 L22 206 L62 158 L40 158 L76 112 L58 112 L88 70 L74 70 Z';
-    const balls = [[92, 62, '#e3c48e'], [116, 96, '#f3eadb'], [84, 104, '#8e2a33'], [126, 140, '#e3c48e'], [70, 146, '#f3eadb'], [104, 150, '#8e2a33'], [148, 190, '#f3eadb'], [52, 192, '#e3c48e'], [100, 186, '#e3c48e']];
+    const balls = [[92, 62, '#f2b634'], [116, 96, '#d7352b'], [84, 104, '#fff8ec'], [126, 140, '#f2b634'], [70, 146, '#d7352b'], [104, 150, '#fff8ec'], [148, 190, '#d7352b'], [52, 192, '#f2b634'], [100, 186, '#fff8ec']];
     return `<svg class="tree ${cls}" viewBox="0 0 200 240" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round">
       <path d="${outline}"/>
       <path d="M92 206h16v18H92z"/>
-      <path d="M80 78 Q100 90 120 76 M66 122 Q100 138 134 118 M50 168 Q100 186 150 164" stroke="#e3c48e" stroke-width="1" stroke-dasharray="1.5 5" opacity=".8"/>
-      <path d="M100 6 l3.5 8.5 9 .8-6.9 5.9 2.1 8.8-7.7-4.7-7.7 4.7 2.1-8.8-6.9-5.9 9-.8z" fill="#e3c48e" stroke="none"/>
+      <path d="M80 78 Q100 90 120 76 M66 122 Q100 138 134 118 M50 168 Q100 186 150 164" stroke="#f2b634" stroke-width="1.6" stroke-dasharray="1.5 5"/>
+      <path d="M100 6 l3.5 8.5 9 .8-6.9 5.9 2.1 8.8-7.7-4.7-7.7 4.7 2.1-8.8-6.9-5.9 9-.8z" fill="#f2b634" stroke="none"/>
       ${balls.map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="4.2" fill="${c}" stroke="none"/>`).join('')}
     </svg>`;
   }

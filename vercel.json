@@ -4,7 +4,7 @@
   "outputDirectory": "public",
   "functions": {
     "api/index.js": {
-      "includeFiles": "{node_modules/@fontsource/forum/**,node_modules/@fontsource/manrope/**,node_modules/qrcode-generator/dist/**}"
+      "includeFiles": "{node_modules/@fontsource/forum/**,node_modules/@fontsource/manrope/**,node_modules/@fontsource/rubik/**,node_modules/@fontsource/caveat/**,node_modules/qrcode-generator/dist/**}"
     }
   },
   "rewrites": [

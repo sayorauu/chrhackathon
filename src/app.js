@@ -726,6 +726,8 @@ function createApp(db, notifier, opts = {}) {
   const fonts = path.join(__dirname, '..', 'node_modules', '@fontsource');
   app.use('/fonts/forum', express.static(path.join(fonts, 'forum'), { maxAge: '30d' }));
   app.use('/fonts/manrope', express.static(path.join(fonts, 'manrope'), { maxAge: '30d' }));
+  app.use('/fonts/rubik', express.static(path.join(fonts, 'rubik'), { maxAge: '30d' }));
+  app.use('/fonts/caveat', express.static(path.join(fonts, 'caveat'), { maxAge: '30d' }));
   app.get('/vendor/qrcode.js', (req, res) => res.sendFile(path.join(__dirname, '..', 'node_modules', 'qrcode-generator', 'dist', 'qrcode.js')));
   app.use(express.static(pub, { index: 'index.html', maxAge: '1h' }));
   app.get('*', (req, res) => res.sendFile(path.join(pub, 'index.html')));
