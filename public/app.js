@@ -752,8 +752,14 @@
     const exDefault = g.exchange_at || Math.max(new Date(now.getFullYear(), 11, 27, 18, 0).getTime(), drawDefault + 7 * 864e5);
     return `
       <label class="field"><span>${t('group_name')}</span><input class="input" name="name" required maxlength="80" value="${esc(g.name || '')}" placeholder="${t('group_name_ph')}"></label>
+      <div class="field"><span>${t('budget_mode')}</span>
+        <div class="bmode">
+          <label class="bm-opt"><input type="radio" name="budget_mode" value="average" ${(g.budgetMode || 'average') === 'average' ? 'checked' : ''}><span><b>${t('bm_average')}</b><small>${t('bm_average_d')}</small></span></label>
+          <label class="bm-opt"><input type="radio" name="budget_mode" value="fixed" ${g.budgetMode === 'fixed' ? 'checked' : ''}><span><b>${t('bm_fixed')}</b></span></label>
+        </div>
+      </div>
       <div class="row3">
-        <label class="field"><span>${t('budget')}</span><input class="input" name="budget" type="number" min="1" step="1" required value="${esc(g.budget || 10000)}"></label>
+        <label class="field"><span id="budgetLabel">${(g.budgetMode || 'average') === 'average' ? t('my_budget_wish') : t('budget')}</span><input class="input" name="budget" type="number" min="1" step="1" required value="${esc((g.budgetMode === 'average' ? g.myBudgetWish : null) || g.budget || 10000)}"></label>
         <label class="field"><span>${t('currency')}</span><select class="input" name="currency">${['₸', '₽', '$', '€', 'сом'].map((c) => `<option ${c === (g.currency || '₸') ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
       </div>
       <div class="row">
@@ -764,8 +770,13 @@
   }
   const readGroupForm = (form) => {
     const f = formData(form);
-    return { name: f.name, budget: Number(f.budget), currency: f.currency, draw_at: new Date(f.draw_at).getTime(), exchange_at: new Date(f.exchange_at).getTime() };
+    return { name: f.name, budget: Number(f.budget), budget_mode: f.budget_mode || 'fixed', currency: f.currency, draw_at: new Date(f.draw_at).getTime(), exchange_at: new Date(f.exchange_at).getTime() };
   };
+  // подпись поля суммы меняется вместе со способом бюджета
+  document.addEventListener('change', (e) => {
+    if (e.target.name !== 'budget_mode') return;
+    const lbl = $('#budgetLabel'); if (lbl) lbl.textContent = e.target.value === 'average' ? t('my_budget_wish') : t('budget');
+  });
 
   function viewCreate() {
     app.innerHTML = `
@@ -796,15 +807,29 @@
           <h2 class="section mt-s">${esc(g.name)}</h2>
           <p class="muted">${t('invited_by', { name: esc(g.organizer) })}</p>
           <dl class="kv" style="justify-content:center;margin:22px auto;width:max-content;text-align:left">
-            <dt>${t('budget')}</dt><dd>${money(g.budget, g.currency)}</dd>
+            <dt>${g.budgetMode === 'average' ? t('avg_now') : t('budget')}</dt><dd>${money(g.budget, g.currency)}</dd>
             <dt>${t('members')}</dt><dd>${g.memberCount}</dd>
             <dt>${t('exchange')}</dt><dd>${fmtDate(g.exchange_at)}</dd>
           </dl>
-          ${g.status === 'open' ? `<button class="btn" id="joinBtn">${t('join_group')}</button>` : `<div class="alert">${t('already_drawn_join')}</div>`}
+          ${g.status === 'open' && g.budgetMode === 'average' ? `
+            <form id="joinForm" class="join-wish">
+              <label class="field"><span>${t('join_wish')}</span>
+                <div class="money-in"><input class="input" name="budget_wish" type="number" min="1" step="1" required placeholder="${esc(g.budget)}"><b>${esc(g.currency)}</b></div>
+              </label>
+              <p class="faint small">${t('join_wish_d')} ${t('avg_now')}: <b>${money(g.budget, g.currency)}</b></p>
+              <button class="btn mt" type="submit">${t('join_group')}</button>
+            </form>` : g.status === 'open' ? `<button class="btn" id="joinBtn">${t('join_group')}</button>` : `<div class="alert">${t('already_drawn_join')}</div>`}
         </div>
       </div>`;
     $('#joinBtn')?.addEventListener('click', async () => {
       try { const { id } = await api('POST', `/api/invite/${encodeURIComponent(code)}/join`); toast(t('joined')); location.hash = `#/g/${id}/wishlist`; } catch (err) { fail(err); }
+    });
+    $('#joinForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const { id } = await api('POST', `/api/invite/${encodeURIComponent(code)}/join`, { budget_wish: Number(formData(e.target).budget_wish) });
+        toast(t('joined')); location.hash = `#/g/${id}/wishlist`;
+      } catch (err) { fail(err); }
     });
   }
 
@@ -826,7 +851,7 @@
           <div class="flex"><span class="eyebrow">${t('group')}</span>${statusPill(g)}${g.isOrganizer ? `<span class="pill">${t('you_organizer')}</span>` : ''}</div>
           <h1 class="display mt-s" style="font-size:clamp(44px,8vw,96px)">${esc(g.name)}</h1>
           <div class="gmeta mt">
-            <span><b>${money(g.budget, g.currency)}</b></span>
+            <span><b>${money(g.budget, g.currency)}</b>${g.budgetMode === 'average' ? ` <em>${t('budget_avg_tag')}</em>` : ''}</span>
             <span><em>${t('draw')}</em> ${fmtDate(g.draw_at, true)}</span>
             <span><em>${t('exchange')}</em> ${fmtDate(g.exchange_at, true)}</span>
           </div>
@@ -875,6 +900,19 @@
                 </div>
               </div>` : ''}
           </div>
+          ${!drawn && g.budgetMode === 'average' ? `
+            <div class="slide ink rise d1 budget-card">
+              <div class="slide-head"><h3>${t('group_budget')}</h3><span class="pill gold">${t('budget_avg_tag')}</span></div>
+              <div class="bignum mt-s" style="font-size:46px">${money(g.budget, g.currency)}</div>
+              <p class="muted small">${t('avg_of', { n: g.budgetWishes, m: g.members.length })}. ${t('avg_freeze')}.</p>
+              ${g.myBudgetWish ? '' : `<div class="alert mt-s">${t('wish_missing')}</div>`}
+              <form id="wishForm" class="mt">
+                <label class="field"><span>${t('my_budget_wish')}</span>
+                  <div class="money-in"><input class="input" name="value" type="number" min="1" step="1" required value="${esc(g.myBudgetWish ?? '')}" placeholder="${esc(g.budget)}"><b>${esc(g.currency)}</b><button class="btn sm" type="submit">${t('save_wish')}</button></div>
+                </label>
+                <p class="faint small">${t('join_wish_d')}</p>
+              </form>
+            </div>` : ''}
         </div>
 
         <div class="stack">
@@ -925,6 +963,10 @@
         </div>
       </div>`;
 
+    $('#wishForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try { await api('POST', `/api/groups/${g.id}/budget-wish`, { value: Number(formData(e.target).value) }); toast(t('wish_saved')); reload(); } catch (err) { fail(err); }
+    });
     $('#copyLink')?.addEventListener('click', async () => {
       try { await navigator.clipboard.writeText(link); toast(t('link_copied')); } catch { prompt(t('copy_link'), link); }
     });
@@ -1094,9 +1136,16 @@
             </div>
             <div class="flex mt-s"><span class="pill gold">${money(g.budget, g.currency)}</span>${r.received ? `<span class="pill ok">✓ ${t('received')}</span>` : ''}</div>
             <div class="mt">${wishlistView(r.wishlist, false)}</div>
+            <form id="priceForm" class="price-form mt" novalidate>
+              <label class="field"><span>${t('gift_price')}</span>
+                <div class="money-in"><input class="input" name="price" type="number" min="1" step="1" value="${esc(r.giftPrice ?? '')}" placeholder="${t('gift_price_ph')}"><b>${esc(g.currency)}</b><button class="btn sm" type="submit">${t('save')}</button></div>
+              </label>
+              <p class="faint small">${t('limit_hint', { sum: money(g.budget, g.currency) })}</p>
+              <div id="priceMsg" aria-live="polite">${r.giftPrice ? `<span class="pill ok">✓ ${t('price_ok')}</span>` : ''}</div>
+            </form>
             <label class="flex mt" style="cursor:pointer">
-              <input type="checkbox" id="boughtBox" ${r.bought ? 'checked' : ''} style="width:20px;height:20px;accent-color:#c9a46a">
-              <span>${t('mark_bought')}</span>
+              <input type="checkbox" id="boughtBox" ${r.bought ? 'checked' : ''} ${r.giftPrice || r.bought ? '' : 'disabled'} style="width:20px;height:20px;accent-color:#c9a46a">
+              <span>${t('mark_bought')}</span><span class="faint small" id="boughtHint">${r.giftPrice || r.bought ? '' : `· ${t('price_first')}`}</span>
             </label>
           </div>
         </div>
@@ -1130,8 +1179,32 @@
       } catch (err) { box.innerHTML = ''; fail(err); } finally { btn.disabled = false; }
     });
     showEnvelope(g, r);
+    const priceMsg = $('#priceMsg');
+    const overHTML = (price) => `<div class="alert over-budget"><b>${t('over_budget_t')}</b><br>${t('over_budget', { over: money(price - g.budget, g.currency), budget: money(g.budget, g.currency), price: money(price, g.currency) })}</div>`;
+    const priceInput = $('#priceForm [name=price]');
+    priceInput.addEventListener('input', () => {
+      const v = Math.round(Number(priceInput.value));
+      const over = v > g.budget;
+      priceInput.classList.toggle('bad', over);
+      priceMsg.innerHTML = over ? overHTML(v) : '';
+    });
+    $('#priceForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const v = Math.round(Number(priceInput.value));
+      if (!v || v <= 0) { priceInput.focus(); return; }
+      if (v > g.budget) { priceMsg.innerHTML = overHTML(v); priceInput.classList.add('bad'); priceInput.focus(); return; }
+      try {
+        await api('POST', `/api/groups/${g.id}/price`, { price: v });
+        r.giftPrice = v;
+        priceMsg.innerHTML = `<span class="pill ok">✓ ${t('price_ok')}</span>`;
+        $('#boughtBox').disabled = false; $('#boughtHint').textContent = '';
+        toast(t('price_saved'));
+      } catch (err) {
+        if (err.code === 'OVER_BUDGET') { priceMsg.innerHTML = overHTML(v); priceInput.classList.add('bad'); } else fail(err);
+      }
+    });
     $('#boughtBox').addEventListener('change', async (e) => {
-      try { await api('POST', `/api/groups/${g.id}/bought`, { value: e.target.checked }); toast(e.target.checked ? t('bought_ok') : t('saved')); if (e.target.checked) burstAt(e.target); } catch (err) { fail(err); }
+      try { await api('POST', `/api/groups/${g.id}/bought`, { value: e.target.checked }); toast(e.target.checked ? t('bought_ok') : t('saved')); if (e.target.checked) burstAt(e.target); } catch (err) { e.target.checked = !e.target.checked; fail(err); }
     });
   }
 

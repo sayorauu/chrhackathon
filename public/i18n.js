@@ -1,5 +1,13 @@
 window.I18N = {
   ru: {
+    budget_mode: 'Как задать бюджет', bm_average: 'Решим вместе — среднее из пожеланий', bm_average_d: 'Каждый участник пишет, сколько готов потратить, а сайт считает средний бюджет — так угодим всем',
+    bm_fixed: 'Фиксированный — задаю я', my_budget_wish: 'Сколько готовы потратить вы', join_wish: 'Сколько вы готовы потратить на подарок?',
+    join_wish_d: 'Из сумм всех участников посчитается средний бюджет. Вашу сумму никто не увидит.', avg_now: 'Сейчас средний бюджет',
+    group_budget: 'Бюджет группы', avg_of: 'Среднее из пожеланий: {n} из {m}', avg_freeze: 'После жеребьёвки бюджет зафиксируется',
+    save_wish: 'Сохранить', wish_saved: 'Сумма сохранена — бюджет пересчитан', budget_avg_tag: 'среднее', wish_missing: 'Вы ещё не написали свою сумму',
+    gift_price: 'Сколько стоит мой подарок', gift_price_ph: 'Например, 8000', limit_hint: 'Лимит группы — {sum}',
+    over_budget_t: 'Упс! Превышен лимит', over_budget: 'Подарок дороже бюджета на {over}. Бюджет — {budget}, а подарок стоит {price}. Поменяйте подарок или сумму.',
+    price_ok: 'Укладывается в бюджет', price_first: 'Сначала укажите цену подарка', price_saved: 'Цена сохранена — укладывается в бюджет',
     brand: 'Тайный Санта', err_generic: 'Что-то пошло не так, попробуйте ещё раз', oops: 'Упс', to_home: 'На главную',
     now: 'сейчас', in_dh: '{d} д {h} ч', in_hm: '{h} ч {m} мин', in_m: '{m} мин',
     hero_label: 'Новогодний обмен подарками', hero_t1: 'Тайный', hero_t2: 'Санта',
@@ -80,6 +88,14 @@ window.I18N = {
   },
 
   kk: {
+    budget_mode: 'Бюджетті қалай белгілейміз', bm_average: 'Бірге шешеміз — тілектердің орташасы', bm_average_d: 'Әр қатысушы қанша жұмсауға дайын екенін жазады, ал сайт орташа бюджетті есептейді — бәріне ыңғайлы болады',
+    bm_fixed: 'Тұрақты — өзім белгілеймін', my_budget_wish: 'Сіз қанша жұмсауға дайынсыз', join_wish: 'Сыйлыққа қанша жұмсауға дайынсыз?',
+    join_wish_d: 'Барлық қатысушылардың сомасынан орташа бюджет есептеледі. Сіздің сомаңызды ешкім көрмейді.', avg_now: 'Қазіргі орташа бюджет',
+    group_budget: 'Топ бюджеті', avg_of: 'Тілектердің орташасы: {m} қатысушының {n}', avg_freeze: 'Жеребеден кейін бюджет бекітіледі',
+    save_wish: 'Сақтау', wish_saved: 'Сома сақталды — бюджет қайта есептелді', budget_avg_tag: 'орташа', wish_missing: 'Сіз әлі сомаңызды жазбадыңыз',
+    gift_price: 'Сыйлығым қанша тұрады', gift_price_ph: 'Мысалы, 8000', limit_hint: 'Топ лимиті — {sum}',
+    over_budget_t: 'Ой! Лимиттен асып кетті', over_budget: 'Сыйлық бюджеттен {over} қымбат. Бюджет — {budget}, ал сыйлық {price} тұрады. Сыйлықты немесе соманы өзгертіңіз.',
+    price_ok: 'Бюджетке сыяды', price_first: 'Алдымен сыйлық бағасын жазыңыз', price_saved: 'Баға сақталды — бюджетке сыяды',
     brand: 'Құпия Аяз Ата', err_generic: 'Бірдеңе дұрыс болмады, қайталап көріңіз', oops: 'Қап', to_home: 'Басты бетке',
     now: 'қазір', in_dh: '{d} к {h} сағ', in_hm: '{h} сағ {m} мин', in_m: '{m} мин',
     hero_label: 'Жаңажылдық сыйлық алмасу', hero_t1: 'Құпия', hero_t2: 'Аяз Ата',
@@ -160,6 +176,14 @@ window.I18N = {
   },
 
   en: {
+    budget_mode: 'How to set the budget', bm_average: 'Decide together — average of everyone’s wishes', bm_average_d: 'Each member says how much they’re happy to spend, and the site works out the average — fair for everyone',
+    bm_fixed: 'Fixed — I set it', my_budget_wish: 'How much you’re happy to spend', join_wish: 'How much are you happy to spend on a gift?',
+    join_wish_d: 'The group budget is the average of everyone’s amounts. Nobody will see yours.', avg_now: 'Current average budget',
+    group_budget: 'Group budget', avg_of: 'Average of wishes: {n} of {m}', avg_freeze: 'The budget is locked after the draw',
+    save_wish: 'Save', wish_saved: 'Saved — budget recalculated', budget_avg_tag: 'average', wish_missing: 'You haven’t entered your amount yet',
+    gift_price: 'How much my gift costs', gift_price_ph: 'e.g. 8000', limit_hint: 'Group limit — {sum}',
+    over_budget_t: 'Oops! Over the limit', over_budget: 'The gift is {over} over budget. The budget is {budget}, but the gift costs {price}. Pick another gift or change the price.',
+    price_ok: 'Within budget', price_first: 'Enter the gift price first', price_saved: 'Price saved — within budget',
     brand: 'Secret Santa', err_generic: 'Something went wrong, please try again', oops: 'Oops', to_home: 'Go home',
     now: 'now', in_dh: '{d}d {h}h', in_hm: '{h}h {m}m', in_m: '{m} min',
     hero_label: 'A New Year gift exchange', hero_t1: 'Secret', hero_t2: 'Santa',

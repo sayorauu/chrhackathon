@@ -2078,3 +2078,26 @@ button.chip { color: var(--text); background: var(--paper-2); }
 /* неактивная кнопка: пунктир в цвет текста — видна в обеих темах */
 .btn[disabled], .btn.gold[disabled] { background: transparent; color: rgba(20, 20, 20, 0.66); border: 2px dashed rgba(20, 20, 20, 0.4); box-shadow: none; opacity: 1; }
 [data-theme="dark"] .btn[disabled], [data-theme="dark"] .btn.gold[disabled] { color: rgba(237, 242, 250, 0.74); border-color: rgba(237, 242, 250, 0.4); }
+
+
+/* ===== v22: бюджет «по среднему» и цена подарка ===== */
+.bmode { display: grid; gap: 10px; }
+.bm-opt { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border: 2px solid var(--line-soft); border-radius: 14px; cursor: pointer; background: var(--paper-2); color: var(--text); }
+.bm-opt input { margin-top: 3px; width: 18px; height: 18px; accent-color: var(--red); flex: none; }
+.bm-opt span { display: flex; flex-direction: column; gap: 3px; }
+.bm-opt small { font-size: 13.5px; line-height: 1.4; color: color-mix(in srgb, var(--text) 72%, transparent); }
+.bm-opt:has(input:checked) { border-color: var(--text); box-shadow: 3px 3px 0 var(--text); }
+.money-in { display: flex; align-items: center; gap: 10px; }
+.money-in .input { flex: 1; min-width: 0; }
+.money-in b { font-weight: 700; }
+.join-wish { text-align: left; max-width: 420px; margin: 0 auto; }
+.price-form .field { margin: 0; }
+.input.bad { border-color: #d7352b !important; box-shadow: 0 0 0 3px rgba(215, 53, 43, 0.25) !important; }
+.alert.over-budget { margin-top: 10px; background: #fde7e4; color: #8f1d14; border: 2px solid #d7352b; animation: overShake 0.4s ease; }
+.alert.over-budget b { font-size: 16px; }
+@keyframes overShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-3px); } }
+@media (prefers-reduced-motion: reduce) { .alert.over-budget { animation: none; } }
+/* поле цены на светлой бирке получателя: светлое и в тёмной теме */
+[data-theme="dark"] .tag .input { background: #ffffff; color: #141414; border-color: rgba(20, 20, 20, 0.35); }
+.tag .money-in b, .slide.wine .money-in b { color: #141414; }
+[data-theme="dark"] .tag .pill.ok { background: #e3f4e6; color: #1e6b34; border-color: #1e6b34; }

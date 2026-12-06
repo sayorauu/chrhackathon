@@ -142,6 +142,11 @@ function openDb(file = process.env.DB_FILE || path.join(process.env.DATA_DIR || 
     "ALTER TABLE assignments ADD COLUMN thanks_photo TEXT NOT NULL DEFAULT ''",
     'ALTER TABLE groups ADD COLUMN nudged_at INTEGER NOT NULL DEFAULT 0',
     'ALTER TABLE wishlist_items ADD COLUMN priority INTEGER NOT NULL DEFAULT 0',
+    // бюджет «по среднему»: каждый пишет, сколько готов потратить, бюджет группы = среднее
+    "ALTER TABLE groups ADD COLUMN budget_mode TEXT NOT NULL DEFAULT 'fixed'",
+    'ALTER TABLE members ADD COLUMN budget_wish INTEGER',
+    // сколько на самом деле стоит подарок дарителя — не больше бюджета группы
+    'ALTER TABLE assignments ADD COLUMN gift_price INTEGER',
   ]) { try { db.exec(sql); } catch { /* колонка уже есть */ } }
   return db;
 }

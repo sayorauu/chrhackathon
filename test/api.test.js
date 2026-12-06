@@ -136,7 +136,14 @@ test('полный сценарий: группа → вишлист → жер�
     const theirs = await outsider.get(`/api/groups/${gid}/chat/recipient`);
     assert.ok(!theirs.raw.includes('Какой цвет'));
 
-    // статусы и прогресс
+    // статусы и прогресс: «куплен» — только после цены, и цена не выше бюджета (10 000)
+    assert.equal((await santaOfU1.post(`/api/groups/${gid}/bought`)).body.error.code, 'PRICE_REQUIRED');
+    const over = await santaOfU1.post(`/api/groups/${gid}/price`, { price: 12500 });
+    assert.equal(over.status, 400);
+    assert.equal(over.body.error.code, 'OVER_BUDGET');
+    assert.match(over.body.error.message, /Упс! Превышен лимит/);
+    assert.equal((await santaOfU1.post(`/api/groups/${gid}/price`, { price: 9800 })).status, 200);
+    assert.equal((await santaOfU1.get(`/api/groups/${gid}`)).body.recipient.giftPrice, 9800);
     assert.equal((await santaOfU1.post(`/api/groups/${gid}/bought`)).status, 200);
     assert.equal((await u1.post(`/api/groups/${gid}/received`, { thanks: 'Спасибо!' })).status, 200);
     const prog = (await org.get(`/api/groups/${gid}`)).body.progress;

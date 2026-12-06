@@ -88,16 +88,18 @@ function createDemo(db, { lang = 'ru', runDraw, newInviteCode, notify }) {
     const userId = addUser(c.me, 0);
     const people = c.people.map((name, i) => addUser(name, i + 1));
     const groupId = Number(db.prepare(`
-      INSERT INTO groups (name, budget, currency, draw_at, exchange_at, organizer_id, invite_code, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO groups (name, budget, budget_mode, currency, draw_at, exchange_at, organizer_id, invite_code, created_at)
+      VALUES (?, ?, 'average', ?, ?, ?, ?, ?, ?)
     `).run(c.group, 10000, '₸', now - DAY, now + 10 * DAY, userId, newInviteCode(), now).lastInsertRowid);
 
-    const addMember = db.prepare('INSERT INTO members (group_id, user_id, dont_want, sizes, joined_at) VALUES (?, ?, ?, ?, ?)');
+    // бюджет «по среднему»: (10 000 + 8 000 + 12 000 + 10 000 + 15 000 + 5 000) / 6 = 10 000
+    const WISHES = [10000, 8000, 12000, 10000, 15000, 5000];
+    const addMember = db.prepare('INSERT INTO members (group_id, user_id, dont_want, sizes, budget_wish, joined_at) VALUES (?, ?, ?, ?, ?, ?)');
     const addWish = db.prepare('INSERT INTO wishlist_items (group_id, user_id, title, comment, priority) VALUES (?, ?, ?, ?, ?)');
-    addMember.run(groupId, userId, c.dontWant, c.sizes, now);
+    addMember.run(groupId, userId, c.dontWant, c.sizes, WISHES[0], now);
     for (const [title, comment, prio] of c.mine) addWish.run(groupId, userId, title, comment, prio ? 1 : 0);
     people.forEach((uid, i) => {
-      addMember.run(groupId, uid, '', '', now);
+      addMember.run(groupId, uid, '', '', WISHES[i + 1], now);
       for (const [title, comment, prio] of c.wishes[i]) addWish.run(groupId, uid, title, comment, prio ? 1 : 0);
     });
     // Арман и Жанна — семья: не дарят друг другу
@@ -114,7 +116,8 @@ function createDemo(db, { lang = 'ru', runDraw, newInviteCode, notify }) {
     db.prepare('INSERT INTO messages (group_id, giver_id, receiver_id, from_giver, body, created_at) VALUES (?, ?, ?, 1, ?, ?)')
       .run(groupId, santa, userId, c.santaMsg, now - 2 * 60 * 60 * 1000);
     // двое уже купили подарки — видно в общем прогрессе
-    db.prepare('UPDATE assignments SET bought = 1 WHERE group_id = ? AND giver_id IN (?, ?)').run(groupId, people[0], people[2]);
+    db.prepare('UPDATE assignments SET bought = 1, gift_price = 9500 WHERE group_id = ? AND giver_id = ?').run(groupId, people[0]);
+    db.prepare('UPDATE assignments SET bought = 1, gift_price = 7800 WHERE group_id = ? AND giver_id = ?').run(groupId, people[2]);
     // складчина для участника, который не гость (гость её видит, получатель — нет)
     const forId = people[2];
     const forName = c.people[2];

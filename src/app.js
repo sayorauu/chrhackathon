@@ -208,6 +208,7 @@ function createApp(db, notifier, opts = {}) {
         }
       }
       db.prepare('DELETE FROM users WHERE id = ?').run(u.id);
+      for (const g of groups) syncBudget(g.id);
     });
     for (const [uid, gid, gname] of toNotify) notify(uid, gid, 'recipient_changed', gname);
     res.clearCookie('sid', { path: '/' });
@@ -262,7 +263,29 @@ function createApp(db, notifier, opts = {}) {
     const drawAt = body.draw_at !== undefined ? ts(body.draw_at, 'дату жеребьёвки') : current.draw_at;
     const exchangeAt = body.exchange_at !== undefined ? ts(body.exchange_at, 'дату вручения') : current.exchange_at;
     if (exchangeAt < drawAt) throw bad('VALIDATION', 'Дата вручения должна быть позже даты жеребьёвки');
-    return { name, budget, currency, drawAt, exchangeAt };
+    const budgetMode = body.budget_mode !== undefined ? (body.budget_mode === 'average' ? 'average' : 'fixed') : (current.budget_mode || 'fixed');
+    return { name, budget, currency, drawAt, exchangeAt, budgetMode };
+  }
+
+  // ---------- бюджет «по среднему» и цена подарка ----------
+  const fmtMoney = (n, cur) => `${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} ${cur}`;
+  function readAmount(v, what) {
+    const n = Math.round(Number(v));
+    if (v === '' || v === null || v === undefined || !Number.isFinite(n) || n <= 0 || n > 100_000_000) {
+      throw bad('VALIDATION', `Укажите ${what} больше нуля`);
+    }
+    return n;
+  }
+  // Круглое среднее: 7 333 → 7 300, 450 → 450, 27 → 27
+  const niceRound = (x) => (x >= 1000 ? Math.round(x / 100) * 100 : x >= 100 ? Math.round(x / 10) * 10 : Math.max(1, Math.round(x)));
+  // Пока жеребьёвки не было, бюджет группы в режиме «по среднему» = среднее пожеланий участников.
+  // После жеребьёвки бюджет застывает.
+  function syncBudget(gid) {
+    const g = db.prepare('SELECT budget_mode, status FROM groups WHERE id = ?').get(gid);
+    if (!g || g.budget_mode !== 'average' || g.status !== 'open') return;
+    const r = db.prepare('SELECT AVG(budget_wish) a FROM members WHERE group_id = ? AND budget_wish IS NOT NULL').get(gid);
+    if (r.a === null || r.a === undefined) return;
+    db.prepare('UPDATE groups SET budget = ? WHERE id = ?').run(niceRound(r.a), gid);
   }
 
   app.get('/api/groups', auth, (req, res) => {
@@ -279,11 +302,11 @@ function createApp(db, notifier, opts = {}) {
     const g = readGroupInput(req.body);
     const id = tx(db, () => {
       const { lastInsertRowid } = db.prepare(`
-        INSERT INTO groups (name, budget, currency, draw_at, exchange_at, organizer_id, invite_code, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-      `).run(g.name, g.budget, g.currency, g.drawAt, g.exchangeAt, req.user.id, newInviteCode(), Date.now());
-      db.prepare('INSERT INTO members (group_id, user_id, joined_at) VALUES (?, ?, ?)')
-        .run(lastInsertRowid, req.user.id, Date.now());
+        INSERT INTO groups (name, budget, budget_mode, currency, draw_at, exchange_at, organizer_id, invite_code, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(g.name, g.budget, g.budgetMode, g.currency, g.drawAt, g.exchangeAt, req.user.id, newInviteCode(), Date.now());
+      db.prepare('INSERT INTO members (group_id, user_id, budget_wish, joined_at) VALUES (?, ?, ?, ?)')
+        .run(lastInsertRowid, req.user.id, g.budgetMode === 'average' ? g.budget : null, Date.now());
       return Number(lastInsertRowid);
     });
     res.status(201).json({ id });
@@ -291,7 +314,7 @@ function createApp(db, notifier, opts = {}) {
 
   app.get('/api/invite/:code', auth, (req, res) => {
     const g = db.prepare(`
-      SELECT g.id, g.name, g.budget, g.currency, g.status, g.exchange_at, u.name AS organizer,
+      SELECT g.id, g.name, g.budget, g.budget_mode AS budgetMode, g.currency, g.status, g.exchange_at, u.name AS organizer,
              (SELECT COUNT(*) FROM members m WHERE m.group_id = g.id) AS memberCount,
              EXISTS (SELECT 1 FROM members m WHERE m.group_id = g.id AND m.user_id = ?) AS isMember
       FROM groups g JOIN users u ON u.id = g.organizer_id WHERE g.invite_code = ?
@@ -307,7 +330,14 @@ function createApp(db, notifier, opts = {}) {
       if (g.status !== 'open') throw bad('ALREADY_DRAWN', 'В этой группе жеребьёвка уже прошла, вступить нельзя');
       const count = db.prepare('SELECT COUNT(*) c FROM members WHERE group_id = ?').get(g.id).c;
       if (count >= 500) throw bad('GROUP_FULL', 'В группе максимум 500 участников');
-      db.prepare('INSERT INTO members (group_id, user_id, joined_at) VALUES (?, ?, ?)').run(g.id, req.user.id, Date.now());
+      const wish = req.body?.budget_wish !== undefined && req.body?.budget_wish !== null && req.body?.budget_wish !== ''
+        ? readAmount(req.body.budget_wish, 'сумму, которую готовы потратить на подарок')
+        : null;
+      if (g.budget_mode === 'average' && wish === null) {
+        throw bad('BUDGET_WISH_REQUIRED', 'Напишите, сколько вы готовы потратить на подарок — из этого посчитается общий бюджет');
+      }
+      db.prepare('INSERT INTO members (group_id, user_id, budget_wish, joined_at) VALUES (?, ?, ?, ?)').run(g.id, req.user.id, wish, Date.now());
+      syncBudget(g.id);
       clearDrawError(g.id);
     }
     res.json({ id: g.id });
@@ -342,6 +372,10 @@ function createApp(db, notifier, opts = {}) {
       id: g.id, name: g.name, budget: g.budget, currency: g.currency,
       draw_at: g.draw_at, exchange_at: g.exchange_at, status: g.status,
       inviteCode: g.invite_code, isOrganizer, members,
+      budgetMode: g.budget_mode,
+      myBudgetWish: db.prepare('SELECT budget_wish w FROM members WHERE group_id = ? AND user_id = ?').get(g.id, me).w,
+      // только количество — чужие суммы никому не показываем
+      budgetWishes: db.prepare('SELECT COUNT(budget_wish) c FROM members WHERE group_id = ?').get(g.id).c,
       myWishlist: wishlistOf(g.id, me),
       myRevealVote: Boolean(db.prepare('SELECT reveal_vote v FROM members WHERE group_id = ? AND user_id = ?').get(g.id, me).v),
       reveal: revealState(g),
@@ -362,7 +396,7 @@ function createApp(db, notifier, opts = {}) {
       const mine = db.prepare('SELECT * FROM assignments WHERE group_id = ? AND giver_id = ?').get(g.id, me);
       if (mine) {
         const r = db.prepare('SELECT * FROM users WHERE id = ?').get(mine.receiver_id);
-        out.recipient = { ...publicUser(r), wishlist: wishlistOf(g.id, r.id), bought: Boolean(mine.bought), received: Boolean(mine.received) };
+        out.recipient = { ...publicUser(r), wishlist: wishlistOf(g.id, r.id), bought: Boolean(mine.bought), received: Boolean(mine.received), giftPrice: mine.gift_price };
       }
       const toMe = db.prepare('SELECT bought, received, thanks, thanks_photo FROM assignments WHERE group_id = ? AND receiver_id = ?').get(g.id, me);
       if (toMe) out.fromSanta = { bought: Boolean(toMe.bought), received: Boolean(toMe.received), thanks: toMe.thanks, thanksPhoto: toMe.thanks_photo };
@@ -375,8 +409,38 @@ function createApp(db, notifier, opts = {}) {
     requireOrganizer(g, req.user);
     requireOpen(g);
     const v = readGroupInput(req.body, g);
-    db.prepare('UPDATE groups SET name = ?, budget = ?, currency = ?, draw_at = ?, exchange_at = ?, draw_error = NULL WHERE id = ?')
-      .run(v.name, v.budget, v.currency, v.drawAt, v.exchangeAt, g.id);
+    db.prepare('UPDATE groups SET name = ?, budget = ?, budget_mode = ?, currency = ?, draw_at = ?, exchange_at = ?, draw_error = NULL WHERE id = ?')
+      .run(v.name, v.budget, v.budgetMode, v.currency, v.drawAt, v.exchangeAt, g.id);
+    if (v.budgetMode === 'average') {
+      // включили «по среднему»: сумма организатора — его пожелание, если своего он ещё не писал
+      db.prepare('UPDATE members SET budget_wish = COALESCE(budget_wish, ?) WHERE group_id = ? AND user_id = ?').run(v.budget, g.id, req.user.id);
+      syncBudget(g.id);
+    }
+    res.json({ ok: true });
+  });
+
+  // Своё пожелание по бюджету (до жеребьёвки, в режиме «по среднему»)
+  app.post('/api/groups/:id/budget-wish', auth, (req, res) => {
+    const g = loadGroup(req);
+    requireOpen(g);
+    if (g.budget_mode !== 'average') throw bad('BUDGET_FIXED', 'В этой группе бюджет задаёт организатор');
+    const wish = readAmount(req.body.value, 'сумму, которую готовы потратить на подарок');
+    db.prepare('UPDATE members SET budget_wish = ? WHERE group_id = ? AND user_id = ?').run(wish, g.id, req.user.id);
+    syncBudget(g.id);
+    res.json({ ok: true, budget: db.prepare('SELECT budget FROM groups WHERE id = ?').get(g.id).budget });
+  });
+
+  // Сколько стоит мой подарок. Дороже бюджета группы — нельзя.
+  app.post('/api/groups/:id/price', auth, (req, res) => {
+    const g = loadGroup(req);
+    if (g.status !== 'drawn') throw bad('NOT_DRAWN', 'Жеребьёвка ещё не прошла');
+    const price = readAmount(req.body.price, 'цену подарка');
+    if (price > g.budget) {
+      throw bad('OVER_BUDGET', `Упс! Превышен лимит: бюджет группы ${fmtMoney(g.budget, g.currency)}, а подарок стоит ${fmtMoney(price, g.currency)}. Выберите подарок подешевле или поменяйте сумму.`,
+        { budget: g.budget, price, over: price - g.budget });
+    }
+    const r = db.prepare('UPDATE assignments SET gift_price = ? WHERE group_id = ? AND giver_id = ?').run(price, g.id, req.user.id);
+    if (!r.changes) throw notFound();
     res.json({ ok: true });
   });
 
@@ -388,6 +452,7 @@ function createApp(db, notifier, opts = {}) {
     if (uid === g.organizer_id) throw bad('ORGANIZER_LEAVE', 'Организатор не может покинуть группу');
     db.prepare('DELETE FROM members WHERE group_id = ? AND user_id = ?').run(g.id, uid);
     db.prepare('DELETE FROM exclusions WHERE group_id = ? AND (a = ? OR b = ?)').run(g.id, uid, uid);
+    syncBudget(g.id);
     clearDrawError(g.id);
     res.json({ ok: true });
   });
@@ -539,9 +604,14 @@ function createApp(db, notifier, opts = {}) {
   app.post('/api/groups/:id/bought', auth, (req, res) => {
     const g = loadGroup(req);
     if (g.status !== 'drawn') throw bad('NOT_DRAWN', 'Жеребьёвка ещё не прошла');
-    const r = db.prepare('UPDATE assignments SET bought = ? WHERE group_id = ? AND giver_id = ?')
+    const mine = db.prepare('SELECT gift_price FROM assignments WHERE group_id = ? AND giver_id = ?').get(g.id, req.user.id);
+    if (!mine) throw notFound();
+    if (req.body.value !== false) {
+      if (mine.gift_price === null || mine.gift_price === undefined) throw bad('PRICE_REQUIRED', 'Сначала напишите, сколько стоит подарок');
+      if (mine.gift_price > g.budget) throw bad('OVER_BUDGET', `Упс! Превышен лимит: бюджет группы ${fmtMoney(g.budget, g.currency)}. Поменяйте подарок.`);
+    }
+    db.prepare('UPDATE assignments SET bought = ? WHERE group_id = ? AND giver_id = ?')
       .run(req.body.value === false ? 0 : 1, g.id, req.user.id);
-    if (!r.changes) throw notFound();
     res.json({ ok: true });
   });
 
