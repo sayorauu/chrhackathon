@@ -2131,3 +2131,14 @@ button.chip { color: var(--text); background: var(--paper-2); }
 /* гирлянда под шапкой прячется при прокрутке — не закрывает заголовки и текст */
 .lights { transition: opacity 0.3s ease, transform 0.3s ease; }
 html.scrolled .lights { opacity: 0; transform: translateY(-14px); pointer-events: none; }
+
+/* ===== v25: состояния «нажато / в фокусе / наведено» ===== */
+/* поле в фокусе не меняет фон: остаётся своего цвета, меняются только рамка и свечение
+   (раньше в тёмной теме фон становился белым, а светлый текст пропадал) */
+.input:focus, select.input:focus, textarea.input:focus { background: var(--field); }
+/* прозрачная кнопка при наведении в тёмной теме: лёгкая подсветка вместо белого фона */
+[data-theme="dark"] .btn.ghost:hover, [data-theme="dark"] .btn.ghost:focus-visible { background: rgba(237, 242, 250, 0.12); color: var(--text); }
+[data-theme="dark"] .tag .btn.ghost:hover, [data-theme="dark"] .slide.wine .btn.ghost:hover { background: rgba(20, 20, 20, 0.08); color: #141414; }
+/* «опасная» кнопка при наведении — сплошная красная с белым текстом */
+.btn.danger:hover, .btn.danger:focus-visible,
+[data-theme="dark"] .btn.danger:hover, [data-theme="dark"] .btn.danger:focus-visible { background: #b0261e; color: #ffffff; border-color: #b0261e; filter: none; }
