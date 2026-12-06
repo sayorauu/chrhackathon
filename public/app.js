@@ -182,6 +182,7 @@
 
   // салют из звёздочек
   function confetti(x = innerWidth / 2, y = innerHeight / 2.4, n = 90) {
+    SFX.play('magic');
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const c = document.createElement('canvas');
     c.className = 'confetti';
@@ -247,12 +248,59 @@
     }
     return data;
   }
+  // ---------- звуки: синтезируются в браузере (без файлов), тихие и короткие ----------
+  const SFX = (() => {
+    let ctx = null;
+    let on = true;
+    try { on = localStorage.getItem('sfx') !== 'off'; } catch {}
+    const ac = () => {
+      if (!ctx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; ctx = new C(); }
+      if (ctx.state === 'suspended') ctx.resume();
+      return ctx;
+    };
+    function tone(freq, at, dur, { type = 'sine', gain = 0.06, to } = {}) {
+      const c = ac(); if (!c) return;
+      const t0 = c.currentTime + at;
+      const o = c.createOscillator(); const g = c.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, t0);
+      if (to) o.frequency.exponentialRampToValueAtTime(to, t0 + dur);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(gain, t0 + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g).connect(c.destination);
+      o.start(t0); o.stop(t0 + dur + 0.03);
+    }
+    // колокольчик: основной тон + два обертона
+    const bell = (f, at, gain = 0.05) => { tone(f, at, 0.7, { gain }); tone(f * 2.76, at, 0.4, { gain: gain * 0.35 }); tone(f * 5.4, at, 0.22, { gain: gain * 0.15 }); };
+    const SOUNDS = {
+      click: () => tone(620, 0, 0.07, { type: 'triangle', gain: 0.045, to: 860 }),
+      tab: () => tone(500, 0, 0.06, { type: 'triangle', gain: 0.035, to: 640 }),
+      success: () => { bell(1046.5, 0); bell(1318.5, 0.09); bell(1568, 0.18); },               // до-ми-соль
+      error: () => { tone(240, 0, 0.16, { type: 'square', gain: 0.03, to: 170 }); tone(200, 0.15, 0.24, { type: 'square', gain: 0.028, to: 130 }); },
+      magic: () => { [784, 988, 1175, 1568, 1976, 2349].forEach((f, i) => bell(f, i * 0.07, 0.038)); },
+      pop: () => tone(380, 0, 0.12, { gain: 0.06, to: 980 }),
+      jingle: () => { [1318.5, 1568, 1318.5, 1760, 1568].forEach((f, i) => bell(f, i * 0.11, 0.032)); }, // бубенцы
+    };
+    return {
+      play(name) { if (!on) return; try { SOUNDS[name]?.(); } catch {} },
+      get on() { return on; },
+      set(v) { on = v; try { localStorage.setItem('sfx', v ? 'on' : 'off'); } catch {} },
+    };
+  })();
+  // щелчок на любой кнопке, вкладке и переключателе
+  document.addEventListener('click', (e) => {
+    const el = e.target.closest('button, .btn, [role="button"], input[type="checkbox"], input[type="radio"]');
+    if (!el || el.disabled || el.id === 'sfxBtn') return;
+    SFX.play(el.classList.contains('tab') || el.closest('.lang, .switch') ? 'tab' : 'click');
+  }, true);
+
   function toast(msg, err = false) {
     $$('.toast').forEach((x) => x.remove());
     const el = document.createElement('div');
     el.className = 'toast' + (err ? ' err' : '');
     el.textContent = msg;
     document.body.appendChild(el);
+    SFX.play(err ? 'error' : 'success');
     setTimeout(() => el.remove(), 3600);
   }
   const fail = (e) => toast(e.message || t('err_generic'), true);
@@ -269,6 +317,7 @@
     prof.classList.toggle('hidden', !S.me);
     bell.setAttribute('aria-label', t('notifications'));
     $('#themeBtn')?.setAttribute('aria-label', document.documentElement.getAttribute('data-theme') === 'dark' ? t('theme_light') : t('theme_dark'));
+    syncSfxBtn();
     let bar = $('#demoBar');
     const demo = Boolean(S.me && String(S.me.email || '').endsWith('@demo.invalid'));
     if (demo && !bar) {
@@ -359,6 +408,7 @@
   }
   // праздничная пауза на 2 секунды: смена происходит под заставкой
   async function festive(text, action, ms = 2000) {
+    SFX.play('jingle');
     if (reducedMotion) ms = 500;
     showLoader(text);
     S.festive = true;
@@ -377,6 +427,14 @@
     if (b) b.setAttribute('aria-label', th === 'dark' ? t('theme_light') : t('theme_dark'));
     $('meta[name=theme-color]')?.setAttribute('content', th === 'dark' ? '#16130f' : '#f3ead8');
   }
+  const syncSfxBtn = () => {
+    const b = $('#sfxBtn'); if (!b) return;
+    b.classList.toggle('off', !SFX.on);
+    b.setAttribute('aria-pressed', String(SFX.on));
+    b.setAttribute('aria-label', SFX.on ? t('sound_off') : t('sound_on'));
+    b.title = b.getAttribute('aria-label');
+  };
+  $('#sfxBtn')?.addEventListener('click', () => { SFX.set(!SFX.on); syncSfxBtn(); SFX.play('success'); });
   $('#themeBtn')?.addEventListener('click', () => {
     const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
     festive(t(next === 'dark' ? 'loading_dark' : 'loading_light'), () => applyTheme(next, true));
@@ -1114,7 +1172,7 @@
         e.preventDefault();
         const input = e.target.body; const text = input.value.trim(); if (!text) return;
         input.value = '';
-        try { await api('POST', `/api/groups/${g.id}/chat/${role}`, { body: text }); await poll(); } catch (err) { input.value = text; fail(err); }
+        try { await api('POST', `/api/groups/${g.id}/chat/${role}`, { body: text }); SFX.play('pop'); await poll(); } catch (err) { input.value = text; fail(err); }
       });
     };
     return { html, mount };
@@ -1185,6 +1243,7 @@
     priceInput.addEventListener('input', () => {
       const v = Math.round(Number(priceInput.value));
       const over = v > g.budget;
+      if (over && !priceInput.classList.contains('bad')) SFX.play('error');
       priceInput.classList.toggle('bad', over);
       priceMsg.innerHTML = over ? overHTML(v) : '';
     });
@@ -1192,7 +1251,7 @@
       e.preventDefault();
       const v = Math.round(Number(priceInput.value));
       if (!v || v <= 0) { priceInput.focus(); return; }
-      if (v > g.budget) { priceMsg.innerHTML = overHTML(v); priceInput.classList.add('bad'); priceInput.focus(); return; }
+      if (v > g.budget) { priceMsg.innerHTML = overHTML(v); priceInput.classList.add('bad'); priceInput.focus(); SFX.play('error'); return; }
       try {
         await api('POST', `/api/groups/${g.id}/price`, { price: v });
         r.giftPrice = v;

@@ -1,5 +1,6 @@
 window.I18N = {
   ru: {
+    sound_on: 'Включить звук', sound_off: 'Выключить звук',
     budget_mode: 'Как задать бюджет', bm_average: 'Решим вместе — среднее из пожеланий', bm_average_d: 'Каждый участник пишет, сколько готов потратить, а сайт считает средний бюджет — так угодим всем',
     bm_fixed: 'Фиксированный — задаю я', my_budget_wish: 'Сколько готовы потратить вы', join_wish: 'Сколько вы готовы потратить на подарок?',
     join_wish_d: 'Из сумм всех участников посчитается средний бюджет. Вашу сумму никто не увидит.', avg_now: 'Сейчас средний бюджет',
@@ -88,6 +89,7 @@ window.I18N = {
   },
 
   kk: {
+    sound_on: 'Дыбысты қосу', sound_off: 'Дыбысты өшіру',
     budget_mode: 'Бюджетті қалай белгілейміз', bm_average: 'Бірге шешеміз — тілектердің орташасы', bm_average_d: 'Әр қатысушы қанша жұмсауға дайын екенін жазады, ал сайт орташа бюджетті есептейді — бәріне ыңғайлы болады',
     bm_fixed: 'Тұрақты — өзім белгілеймін', my_budget_wish: 'Сіз қанша жұмсауға дайынсыз', join_wish: 'Сыйлыққа қанша жұмсауға дайынсыз?',
     join_wish_d: 'Барлық қатысушылардың сомасынан орташа бюджет есептеледі. Сіздің сомаңызды ешкім көрмейді.', avg_now: 'Қазіргі орташа бюджет',
@@ -176,6 +178,7 @@ window.I18N = {
   },
 
   en: {
+    sound_on: 'Turn sound on', sound_off: 'Turn sound off',
     budget_mode: 'How to set the budget', bm_average: 'Decide together — average of everyone’s wishes', bm_average_d: 'Each member says how much they’re happy to spend, and the site works out the average — fair for everyone',
     bm_fixed: 'Fixed — I set it', my_budget_wish: 'How much you’re happy to spend', join_wish: 'How much are you happy to spend on a gift?',
     join_wish_d: 'The group budget is the average of everyone’s amounts. Nobody will see yours.', avg_now: 'Current average budget',

@@ -2101,3 +2101,9 @@ button.chip { color: var(--text); background: var(--paper-2); }
 [data-theme="dark"] .tag .input { background: #ffffff; color: #141414; border-color: rgba(20, 20, 20, 0.35); }
 .tag .money-in b, .slide.wine .money-in b { color: #141414; }
 [data-theme="dark"] .tag .pill.ok { background: #e3f4e6; color: #1e6b34; border-color: #1e6b34; }
+
+
+/* ===== v23: звуки — кнопка вкл/выкл ===== */
+#sfxBtn .i-mute { display: none; }
+#sfxBtn.off .i-snd { display: none; }
+#sfxBtn.off .i-mute { display: block; }
