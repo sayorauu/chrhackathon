@@ -2107,3 +2107,27 @@ button.chip { color: var(--text); background: var(--paper-2); }
 #sfxBtn .i-mute { display: none; }
 #sfxBtn.off .i-snd { display: none; }
 #sfxBtn.off .i-mute { display: block; }
+
+/* ===== v24: контраст — повторная проверка всех страниц ===== */
+/* бирка получателя светлая в обеих темах: бледные подписи темнее */
+.tag .faint, .tag .faint.small, .tag small.faint, .tag span.faint { color: rgba(20, 20, 20, 0.72) !important; }
+.tag .muted { color: rgba(20, 20, 20, 0.78); }
+/* номера желаний */
+.wish .n, .tag .wish .n { color: #b0261e; }
+[data-theme="dark"] .wish .n { color: #ff8a92; }
+[data-theme="dark"] .tag .wish .n { color: #b0261e; }
+/* ссылки на магазин в вишлисте */
+.wish a.small { color: #b0261e; font-weight: 700; }
+[data-theme="dark"] .wish a.small { color: #ff9aa1; }
+[data-theme="dark"] .tag .wish a.small { color: #b0261e; }
+/* код приглашения */
+.invite code { color: #a51c2c; }
+[data-theme="dark"] .invite code { color: #a51c2c; } /* поле кода белое и в тёмной теме */
+/* подпись в карточке «Создать группу» */
+.gcard.add .muted { color: rgba(20, 20, 20, 0.74); }
+[data-theme="dark"] .gcard.add .muted { color: rgba(237, 242, 250, 0.82); }
+/* шапка группы: «Жеребьёвка», «Вручение», «среднее» */
+.gmeta em { color: rgba(20, 20, 20, 0.82); }
+/* гирлянда под шапкой прячется при прокрутке — не закрывает заголовки и текст */
+.lights { transition: opacity 0.3s ease, transform 0.3s ease; }
+html.scrolled .lights { opacity: 0; transform: translateY(-14px); pointer-events: none; }
